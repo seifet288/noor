@@ -1,7 +1,7 @@
 {
- "versionCode": 5,
- "versionName": "1.4",
+ "versionCode": 6,
+ "versionName": "1.5",
  "apk": "https://raw.githubusercontent.com/seifet288/noor/main/noor-final.apk",
  "size": 75369830,
- "notes": "تكبير أيقونات الحفظ والتشغيل، وأنيميشن لزرار التشغيل والإيقاف."
+ "notes": "الريلز: الفيديو كامل من غير قص، تنقل بالسحب، إصلاح كراش المصدر، واسم المؤلف. الرئيسية: اختيار أي صلاة من شريط المواقيت بيغيّر العدّاد والحلقة."
 }

@@ -22,6 +22,15 @@ public class HomeScreen extends Screen {
     private double[] times;
     private int nextIdx = 0;
     private long nextMillis = 0;
+    /** -1 = follow the next prayer automatically; otherwise the prayer the user tapped. */
+    private int selectedIdx = -1;
+    private int targetIdx = 0;
+    private long targetMillis = 0;
+    private boolean targetTomorrow = false;
+    private Calendar targetBase;
+    private LinearLayout[] cells;
+    private TextView[] cellNames;
+    private TextView[] cellTimes;
     private boolean nextTomorrow = false;
     private String nextTimeStr = "";
     private boolean running;
@@ -192,8 +201,63 @@ public class HomeScreen extends Screen {
         if (nextTime != null) nextTime.setText(nextTimeStr);
     }
 
+    /** The prayer the card shows: the user's pick, or the next one when nothing is picked. */
+    private void computeTarget() {
+        if (selectedIdx < 0) {
+            computeNext();
+            targetIdx = nextIdx;
+            targetMillis = nextMillis;
+            targetTomorrow = nextTomorrow;
+            targetBase = nowCal();
+            if (targetTomorrow) targetBase.add(Calendar.DAY_OF_YEAR, 1);
+            return;
+        }
+        Calendar cal = nowCal();
+        double now = nowHours(cal);
+        targetIdx = selectedIdx;
+        double t = times[targetIdx];
+        if (t > now) {
+            targetTomorrow = false;
+            targetBase = cal;
+            targetMillis = epochFor(cal, t);
+        } else {
+            Calendar tm = (Calendar) cal.clone();
+            tm.add(Calendar.DAY_OF_YEAR, 1);
+            double[] tt = PrayerCalculator.computeFor(tm, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+            targetTomorrow = true;
+            targetBase = tm;
+            targetMillis = epochFor(tm, tt[targetIdx]);
+        }
+        if (nextName != null) nextName.setText(PrayerCalculator.NAMES[targetIdx]);
+        if (nextTime != null) {
+            nextTime.setText(PrayerCalculator.format(times[targetIdx]) + (targetTomorrow ? " · غدًا" : ""));
+        }
+    }
+
+    /** Previous prayer before the target, used for the ring's elapsed fraction. */
+    private long previousMillis() {
+        int pos = 0;
+        for (int k = 0; k < PRAYER_IDX.length; k++) if (PRAYER_IDX[k] == targetIdx) pos = k;
+        Calendar base = targetBase != null ? targetBase : nowCal();
+        if (pos > 0) {
+            return epochFor(base, times[PRAYER_IDX[pos - 1]]);
+        }
+        Calendar y = (Calendar) base.clone();
+        y.add(Calendar.DAY_OF_YEAR, -1);
+        double[] yt = PrayerCalculator.computeFor(y, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        return epochFor(y, yt[5]);
+    }
+
+    private void selectPrayer(int idx) {
+        selectedIdx = idx;
+        computeTarget();
+        styleStrip();
+        updateCountdown();
+    }
+
     private View buildNextPrayerCard() {
         computeNext();
+        computeTarget();
         LinearLayout card = Ui.col(c);
         card.setBackground(Ui.bgStroke(Palette.surface, 24, Palette.stroke, 1, c));
         card.setPadding(dp(18), dp(18), dp(18), dp(18));
@@ -248,27 +312,47 @@ public class HomeScreen extends Screen {
         LinearLayout strip = Ui.row(c);
         strip.setBackground(Ui.bgStroke(Palette.surface, 20, Palette.stroke, 1, c));
         strip.setPadding(dp(6), dp(12), dp(6), dp(12));
-        for (int i = 0; i < PrayerCalculator.NAMES.length; i++) {
+        int n = PrayerCalculator.NAMES.length;
+        cells = new LinearLayout[n];
+        cellNames = new TextView[n];
+        cellTimes = new TextView[n];
+        for (int i = 0; i < n; i++) {
             LinearLayout cell = Ui.col(c);
             cell.setGravity(Gravity.CENTER);
-            boolean next = i == nextIdx;
-            if (next) {
-                cell.setBackground(Ui.bg(Palette.goldSoft, 14, c));
-            }
-            TextView n = Ui.t(c, PrayerCalculator.NAMES[i], 10.5f, next ? Palette.goldDeep : Palette.textMuted, Fonts.ui(c));
-            n.setGravity(Gravity.CENTER);
-            TextView t = Ui.t(c, PrayerCalculator.format24(times[i]), 12, next ? Palette.text : Palette.text, Fonts.uiBold(c));
-            t.setGravity(Gravity.CENTER);
-            cell.addView(n);
-            cell.addView(t);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             cell.setPadding(0, dp(6), 0, dp(6));
+            TextView nm = Ui.t(c, PrayerCalculator.NAMES[i], 10.5f, Palette.textMuted, Fonts.ui(c));
+            nm.setGravity(Gravity.CENTER);
+            TextView tm = Ui.t(c, PrayerCalculator.format24(times[i]), 12, Palette.text, Fonts.uiBold(c));
+            tm.setGravity(Gravity.CENTER);
+            cell.addView(nm);
+            cell.addView(tm);
+            cells[i] = cell;
+            cellNames[i] = nm;
+            cellTimes[i] = tm;
+            final int idx = i;
+            cell.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    Ui.bounce(v);
+                    selectPrayer(idx);
+                }
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             strip.addView(cell, cp);
         }
-        strip.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { act.push(new PrayerTimesScreen(act)); }
-        });
+        styleStrip();
         return strip;
+    }
+
+    /** Highlights the selected prayer, or the next one when nothing is selected. */
+    private void styleStrip() {
+        if (cells == null) return;
+        int active = selectedIdx >= 0 ? selectedIdx : targetIdx;
+        for (int i = 0; i < cells.length; i++) {
+            boolean on = i == active;
+            cells[i].setBackground(on ? Ui.bg(Palette.goldSoft, 14, c) : null);
+            if (cellNames[i] != null) cellNames[i].setTextColor(on ? Palette.goldDeep : Palette.textMuted);
+            if (cellTimes[i] != null) cellTimes[i].setTextColor(on ? Palette.text : Palette.textMuted);
+        }
     }
 
     private View sectionTitle(String s) {
@@ -513,20 +597,27 @@ public class HomeScreen extends Screen {
     private void updateCountdown() {
         if (countdownText == null) return;
         long nowMs = System.currentTimeMillis();
-        if (nextMillis == 0 || nextMillis - nowMs < 0) computeNext();
 
-        long diff = nextMillis - nowMs;
+        if (targetMillis == 0 || targetMillis - nowMs <= 0) {
+            if (selectedIdx >= 0) {
+                // the chosen prayer just came in: go back to following the next one
+                selectedIdx = -1;
+                computeTarget();
+                styleStrip();
+            } else {
+                computeNext();
+                computeTarget();
+            }
+        }
+
+        long diff = targetMillis - nowMs;
         if (diff < 0) diff = 0;
         long totalSec = diff / 1000;
         long hh = totalSec / 3600, mm = (totalSec % 3600) / 60, ss = totalSec % 60;
         countdownText.setText((hh > 0 ? Ui.two((int) hh) + ":" : "") + Ui.two((int) mm) + ":" + Ui.two((int) ss));
 
-        Calendar cal = nowCal();
-        double nowH = nowHours(cal);
-        double prevH = -1;
-        for (int i : PRAYER_IDX) if (times[i] <= nowH && times[i] > prevH) prevH = times[i];
-        long prevMs = prevH >= 0 ? epochFor(cal, prevH) : nextMillis - 6L * 3600000L;
-        long span = nextMillis - prevMs;
+        long prevMs = previousMillis();
+        long span = targetMillis - prevMs;
         if (ring != null && span > 0) {
             float p = (float) ((double) (nowMs - prevMs) / (double) span);
             ring.setProgress(Math.max(0f, Math.min(1f, p)));

@@ -71,13 +71,13 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
         top.setBackground(Ui.gradient(0x99000000, 0x00000000, 0, c, true));
         TextView title = Ui.title(c, "الريلز", 16, 0xFFFFFFFF);
         top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView info = Ui.t(c, "مصادر مفتوحة", 10.5f, 0xCCFFFFFF, Fonts.ui(c));
+        TextView info = Ui.t(c, "اسحب لفوق للي بعده", 10.5f, 0xCCFFFFFF, Fonts.ui(c));
         info.setBackground(Ui.bg(0x33FFFFFF, 10, c));
         info.setPadding(dp(9), dp(4), dp(9), dp(4));
         info.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                Ui.dialog(c).setTitle("عن الفيديوهات")
-                        .setMessage(App.I.reels.source + "\n\nكل مقطع في التطبيق يعرض اسمه ومؤلفه وترخيصه. اضغط على الترخيص لفتح صفحة المصدر.")
+                Ui.dialog(c).setTitle("عن الريلز")
+                        .setMessage(App.I.reels.source + "\n\nاسحب لفوق أو لتحت للتنقل بين السور، ودوس على المقطع للإيقاف والتشغيل.")
                         .setPositiveButton("تم", null).show();
             }
         });
@@ -125,30 +125,39 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
                 if (r == null) return;
                 Intent i = new Intent(Intent.ACTION_SEND);
                 i.setType("text/plain");
-                i.putExtra(Intent.EXTRA_TEXT, r.title + "\n" + r.page + "\n" + r.license);
+                StringBuilder sb = new StringBuilder("سورة " + r.title);
+                if (r.artist != null && r.artist.length() > 0) sb.append("\n").append(r.artist);
+                if (r.page != null && r.page.length() > 0) sb.append("\n").append(r.page);
+                i.putExtra(Intent.EXTRA_TEXT, sb.toString());
                 c.startActivity(Intent.createChooser(i, "مشاركة المقطع"));
             }
         });
 
-        final GestureDetector detector = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
-                if (e1 == null || e2 == null) return false;
-                float dy = e2.getY() - e1.getY();
-                if (Math.abs(dy) > dp(60) && Math.abs(vy) > 200) {
-                    move(dy < 0 ? 1 : -1);
-                    return true;
+        root.setClickable(true);
+        root.setOnTouchListener(new View.OnTouchListener() {
+            private float downY, downX;
+            private long downAt;
+            @Override public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downY = e.getY();
+                        downX = e.getX();
+                        downAt = System.currentTimeMillis();
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        float dy = e.getY() - downY;
+                        float dx = e.getX() - downX;
+                        long dt = Math.max(1, System.currentTimeMillis() - downAt);
+                        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > dp(70)) {
+                            move(dy < 0 ? 1 : -1);
+                        } else if (Math.abs(dy) < dp(14) && Math.abs(dx) < dp(14)) {
+                            togglePlay();
+                        }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        return true;
                 }
                 return false;
-            }
-
-            @Override public boolean onSingleTapConfirmed(MotionEvent e) {
-                togglePlay();
-                return true;
-            }
-        });
-        root.setOnTouchListener(new View.OnTouchListener() {
-            @Override public boolean onTouch(View v, MotionEvent event) {
-                return detector.onTouchEvent(event);
             }
         });
 
@@ -190,22 +199,31 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
             return;
         }
         textBox.removeAllViews();
-        TextView title = Ui.title(c, r.title, 14, 0xFFFFFFFF);
+        TextView title = Ui.title(c, "سورة " + r.title, 15, 0xFFFFFFFF);
         textBox.addView(title);
-        TextView artist = Ui.t(c, "المؤلف: " + r.artist, 10.5f, 0xCCFFFFFF, Fonts.ui(c));
+        String by = r.artist != null && r.artist.length() > 0 ? r.artist
+                : (r.reciter != null && r.reciter.length() > 0 ? r.reciter : "تلاوة من everyayah.com");
+        TextView artist = Ui.t(c, by, 11, 0xCCFFFFFF, Fonts.ui(c));
         artist.setPadding(0, dp(4), 0, 0);
         textBox.addView(artist);
-        TextView lic = Ui.t(c, r.license + " · " + (index + 1) + "/" + reels.size(), 10, Palette.gold, Fonts.ui(c));
+        String src = r.license != null && r.license.length() > 0 ? r.license : "everyayah.com";
+        TextView lic = Ui.t(c, src + " · " + Ui.arabicNum(index + 1) + "/" + Ui.arabicNum(reels.size()),
+                10, Palette.gold, Fonts.ui(c));
         lic.setPadding(0, dp(6), 0, 0);
         lic.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 ReelsRepo.Reel rr = current();
                 if (rr == null) return;
-                try {
-                    c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(rr.page)));
-                } catch (Exception e) {
-                    Ui.toast(c, rr.page);
+                String page = rr.page;
+                if (page != null && page.length() > 0) {
+                    try {
+                        c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page)));
+                        return;
+                    } catch (Exception ignored) { }
                 }
+                Ui.dialog(c).setTitle("مصدر المقطع")
+                        .setMessage(App.I.reels.source)
+                        .setPositiveButton("تم", null).show();
             }
         });
         textBox.addView(lic);
@@ -288,7 +306,8 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
         float viewW = texture.getWidth();
         float viewH = texture.getHeight();
         if (viewW == 0 || viewH == 0) return;
-        float scale = Math.max(viewW / videoW, viewH / videoH);
+        // fit the whole frame inside the view (letterbox), never crop the ayah text
+        float scale = Math.min(viewW / videoW, viewH / videoH);
         float dx = (viewW - videoW * scale) / 2f;
         float dy = (viewH - videoH * scale) / 2f;
         Matrix m = new Matrix();
