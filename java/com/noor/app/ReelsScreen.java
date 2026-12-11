@@ -276,6 +276,7 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
                     updateTransform();
                     mp.setLooping(true);
                     mp.start();
+                    TouchSound.reelsPlaying = true;
                 }
             });
             player.setOnVideoSizeChangedListener(new MediaPlayer.OnVideoSizeChangedListener() {
@@ -318,8 +319,8 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
 
     private void togglePlay() {
         if (player == null || !prepared) return;
-        if (player.isPlaying()) player.pause();
-        else player.start();
+        if (player.isPlaying()) { player.pause(); TouchSound.reelsPlaying = false; }
+        else { player.start(); TouchSound.reelsPlaying = true; }
     }
 
     private void move(int delta) {
@@ -336,6 +337,7 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
             try { player.reset(); player.release(); } catch (Exception ignored) { }
             player = null;
         }
+        TouchSound.reelsPlaying = false;
         prepared = false;
     }
 
@@ -363,10 +365,11 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
     @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {}
 
     @Override public void onShow() {
-        if (player != null && prepared) player.start();
+        if (player != null && prepared) { player.start(); TouchSound.reelsPlaying = true; }
     }
 
     @Override public void onHide() {
         if (player != null && prepared && player.isPlaying()) player.pause();
+        TouchSound.reelsPlaying = false;
     }
 }

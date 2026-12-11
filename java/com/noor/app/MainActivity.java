@@ -58,12 +58,31 @@ public class MainActivity extends Activity {
         Intent intent = getIntent();
         int startTab = intent != null ? intent.getIntExtra("tab", 0) : 0;
         setTab(startTab, false);
+        TouchSound.init(this);
         Notifications.ensureChannels(this);
         Notifications.scheduleAll(this);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4301);
         }
+    }
+
+
+    private float tapDownX, tapDownY;
+    private long tapDownAt;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            tapDownX = ev.getX();
+            tapDownY = ev.getY();
+            tapDownAt = System.currentTimeMillis();
+        } else if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+            float dx = Math.abs(ev.getX() - tapDownX);
+            float dy = Math.abs(ev.getY() - tapDownY);
+            if (dx < 30 && dy < 30 && System.currentTimeMillis() - tapDownAt < 700) TouchSound.play();
+        }
+        return super.dispatchTouchEvent(ev);
     }
 
     @Override

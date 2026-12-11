@@ -112,6 +112,9 @@ public class Prefs {
     public String adhkarProgress(String cat) { return gs("adh_" + cat, ""); }
     public void setAdhkarProgress(String cat, String v) { ss("adh_" + cat, v); }
 
+    public boolean touchSound() { return gb("touchSound", true); }
+    public void setTouchSound(boolean v) { sb("touchSound", v); }
+
     public boolean vibration() { return gb("vibration", true); }
     public void setVibration(boolean v) { sb("vibration", v); }
 

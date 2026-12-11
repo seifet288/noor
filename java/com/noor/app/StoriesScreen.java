@@ -94,7 +94,7 @@ public class StoriesScreen extends Screen {
 
         LinearLayout meta = Ui.row(c);
         meta.setPadding(0, dp(8), 0, 0);
-        TextView parts = Ui.t(c, s.parts.length + " أجزاء", 10, Palette.gold, Fonts.ui(c));
+        TextView parts = Ui.t(c, s.parts.length + " صفحة", 10, Palette.gold, Fonts.ui(c));
         parts.setBackground(Ui.bg(Ui.alpha(0xFFC9A227, 0.18f), 8, c));
         parts.setPadding(dp(8), dp(3), dp(8), dp(3));
         meta.addView(parts);

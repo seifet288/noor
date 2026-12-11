@@ -38,9 +38,9 @@ public class StoryScreen extends Screen {
             @Override public void onClick(View v) { act.pop(); }
         });
         bar.addView(back);
-        TextView title = Ui.title(c, story.title, 15, Palette.text);
-        title.setPadding(dp(10), 0, 0, 0);
-        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // the story title lives on the reading page itself, not in the top bar
+        View spacer = new View(c);
+        bar.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
 
         final String key = "story:" + storyId;
         final android.widget.ImageView fav = Ui.iconButton(c,
@@ -101,16 +101,19 @@ public class StoryScreen extends Screen {
 
     private void render() {
         bodyBox.removeAllViews();
-        TextView head = Ui.t(c, story.subtitle, 13f, 0xFFE2C170, Fonts.story(c));
+
+        // title and text on the same page: title above with clear spacing, text flows under it
+        TextView head = Ui.title(c, story.title, 20f, 0xFFFFFFFF);
+        head.setTypeface(Fonts.story(c));
+        head.setLineSpacing(Ui.dpf(c, 4), 1.05f);
         bodyBox.addView(head);
-        TextView body = Ui.t(c, story.parts[page], 17.5f, 0xFFFFFFFF, Fonts.story(c));
-        body.setLineSpacing(Ui.dpf(c, 11), 1.05f);
-        body.setPadding(0, dp(12), 0, 0);
+
+        TextView body = Ui.t(c, story.parts[page], 17.5f, 0xFFEDF2EF, Fonts.story(c));
+        body.setLineSpacing(Ui.dpf(c, 12), 1.06f);
+        body.setPadding(0, dp(16), 0, 0);
         bodyBox.addView(body);
-        TextView src = Ui.t(c, "المصدر: قصص الأنبياء — ابن كثير", 10.5f, 0xFF8A9490, Fonts.ui(c));
-        src.setPadding(0, dp(16), 0, 0);
-        bodyBox.addView(src);
-        if (pageLabel != null) pageLabel.setText((page + 1) + " / " + story.parts.length);
+
+        if (pageLabel != null) pageLabel.setText((page + 1) + " من " + story.parts.length);
         if (scroller != null) scroller.post(new Runnable() {
             @Override public void run() { scroller.scrollTo(0, 0); }
         });
@@ -118,8 +121,8 @@ public class StoryScreen extends Screen {
 
     private void go(int delta) {
         int p = page + delta;
-        if (p < 0) { Ui.toast(c, "أول جزء"); return; }
-        if (p >= story.parts.length) { Ui.toast(c, "آخر جزء"); return; }
+        if (p < 0) { Ui.toast(c, "أول صفحة"); return; }
+        if (p >= story.parts.length) { Ui.toast(c, "آخر صفحة"); return; }
         page = p;
         render();
     }

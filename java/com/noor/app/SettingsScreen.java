@@ -244,6 +244,12 @@ public class SettingsScreen extends Screen {
                 }
             }));
         }
+        content.addView(switchRow("صوت اللمس", prefs.touchSound(), new SwitchListener() {
+            @Override public void onChanged(boolean value) {
+                prefs.setTouchSound(value);
+                if (value) TouchSound.play();
+            }
+        }));
         content.addView(switchRow("اهتزاز عند التسبيح والعدّ", prefs.vibration(), new SwitchListener() {
             @Override public void onChanged(boolean value) { prefs.setVibration(value); }
         }));
