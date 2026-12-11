@@ -40,7 +40,7 @@ public class TouchSound {
             if (App.I == null || App.I.prefs == null || !App.I.prefs.touchSound()) return;
             // recitation has its own sound, so the tap click stays quiet while it plays
             if (App.I.audio != null && App.I.audio.isPlaying()) return;
-            pool.play(soundId, 0.4f, 0.4f, 1, 0, 1f);
+            pool.play(soundId, 1f, 1f, 1, 0, 1f);
         } catch (Throwable ignored) {
         }
     }

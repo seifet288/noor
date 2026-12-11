@@ -112,6 +112,12 @@ public class Prefs {
     public String adhkarProgress(String cat) { return gs("adh_" + cat, ""); }
     public void setAdhkarProgress(String cat, String v) { ss("adh_" + cat, v); }
 
+    public int tasbihTarget() { return gi("tasbihTarget", 33); }
+    public void setTasbihTarget(int v) { si("tasbihTarget", v); }
+
+    public boolean fastingNotif() { return gb("fastingNotif", true); }
+    public void setFastingNotif(boolean v) { sb("fastingNotif", v); }
+
     public boolean touchSound() { return gb("touchSound", true); }
     public void setTouchSound(boolean v) { sb("touchSound", v); }
 

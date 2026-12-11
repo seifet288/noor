@@ -21,6 +21,7 @@ public class Notifications {
     /** Legacy channel ids kept for reference; live ids are built from the user's sound choice. */
     public static final String CH_PRAYER = "prayer_times";
     public static final String CH_SALAWAT = "salawat_reminders";
+    public static final String CH_FASTING = "fasting_reminders";
 
     public static final String[] ADHAN_MODES = {"أذان كامل", "تنبيه قصير", "صامت"};
 
@@ -107,6 +108,11 @@ public class Notifications {
         salawat.setSound(salawatSound(c, p), notifAttrs());
         nm.createNotificationChannel(salawat);
 
+        NotificationChannel fasting = new NotificationChannel(CH_FASTING, "تذكير الصيام", NotificationManager.IMPORTANCE_DEFAULT);
+        fasting.setDescription("إشعار بالليل لو بكره يوم صيام");
+        fasting.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), notifAttrs());
+        nm.createNotificationChannel(fasting);
+
         List<NotificationChannel> all = nm.getNotificationChannels();
         for (NotificationChannel ch : all) {
             String id = ch.getId();
@@ -170,6 +176,25 @@ public class Notifications {
         nm.notify(7711, b.build());
     }
 
+    public static void showFasting(Context c, String text) {
+        ensureChannels(c);
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(c, CH_FASTING)
+                : new Notification.Builder(c);
+        b.setSmallIcon(R.drawable.ic_stat_noor)
+                .setContentTitle("تذكير صيام")
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
+                .setContentIntent(contentIntent(c))
+                .setAutoCancel(true);
+        if (Build.VERSION.SDK_INT < 26) {
+            b.setPriority(Notification.PRIORITY_DEFAULT);
+            b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+        }
+        nm.notify(7722, b.build());
+    }
+
     private static PendingIntent alarmIntent(Context c, Class<?> receiver, int code, String action, String name) {
         Intent i = new Intent(c, receiver);
         i.setAction(action);
@@ -225,6 +250,8 @@ public class Notifications {
         }
         PendingIntent sal = alarmIntent(c, SalawatReceiver.class, 5500, "noor.SALAWAT", null);
         am.cancel(sal);
+        PendingIntent fast = alarmIntent(c, FastingReceiver.class, 6600, "noor.FASTING", null);
+        am.cancel(fast);
     }
 
     /** Schedules today's and tomorrow's prayer notifications for enabled prayers. */
@@ -256,6 +283,25 @@ public class Notifications {
             }
         }
         scheduleSalawat(c);
+        scheduleFasting(c);
+    }
+
+    /** One alarm a day at 20:00 that checks whether tomorrow is a fasting day. */
+    public static void scheduleFasting(Context c) {
+        Prefs prefs = prefsOf(c);
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = alarmIntent(c, FastingReceiver.class, 6600, "noor.FASTING", null);
+        am.cancel(pi);
+        if (!prefs.fastingNotif()) return;
+        TimeZone tz = TimeZone.getTimeZone(prefs.cityTz());
+        Calendar next = Calendar.getInstance(tz);
+        next.set(Calendar.HOUR_OF_DAY, 20);
+        next.set(Calendar.MINUTE, 0);
+        next.set(Calendar.SECOND, 0);
+        next.set(Calendar.MILLISECOND, 0);
+        if (next.getTimeInMillis() <= System.currentTimeMillis() + 60000L) next.add(Calendar.DAY_OF_YEAR, 1);
+        setAlarm(c, next.getTimeInMillis(), pi);
     }
 
     /** Repeats the dhikr reminder every N hours, skipping quiet hours unless the user wants all day. */

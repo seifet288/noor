@@ -1,9 +1,10 @@
 package com.noor.app;
 
-import android.os.Vibrator;
+import android.animation.ValueAnimator;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -20,11 +21,14 @@ public class TasbihScreen extends Screen {
             "اللَّهُ أَكْبَرُ",
             "لَا إِلَهَ إِلَّا اللَّهُ",
             "أَسْتَغْفِرُ اللَّهَ",
+            "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
             "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ"
     };
 
     private TextView countView, todayView, totalView, dhikrLabel;
-    private LinearLayout chipsRow;
+    private LinearLayout chipsRow, targetRow;
+    private RingView ring;
+    private ValueAnimator arcAnim;
     private int count;
 
     public TasbihScreen(MainActivity a) {
@@ -69,9 +73,10 @@ public class TasbihScreen extends Screen {
         for (int i = 0; i < DHIKR.length; i++) {
             final int idx = i;
             boolean on = i == prefs.tasbihDhikr();
-            TextView chip = Ui.t(c, DHIKR[i], 12.5f, Palette.text, Fonts.ui(c));
+            // the Quran face draws the harakat where they belong; Tajawal shifts them
+            TextView chip = Ui.t(c, DHIKR[i], 15, Palette.text, Fonts.quranBold(c));
             Ui.chipStyle(chip, on);
-            chip.setPadding(dp(16), dp(9), dp(16), dp(9));
+            chip.setPadding(dp(16), dp(8), dp(16), dp(12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.leftMargin = dp(6);
             lp.rightMargin = dp(6);
@@ -89,24 +94,34 @@ public class TasbihScreen extends Screen {
         hs.addView(chips);
         root.addView(hs);
 
-        // counter circle
+        // counter circle with the progress arc
         LinearLayout center = Ui.col(c);
         center.setGravity(Gravity.CENTER);
-        center.setPadding(0, dp(18), 0, dp(10));
+        center.setPadding(0, dp(16), 0, dp(6));
         FrameLayout circle = new FrameLayout(c);
-        circle.setBackground(Ui.gradient3(Palette.primary, Palette.primaryDeep, Palette.primary, 130, c));
-        circle.setElevation(Ui.dpf(c, 6));
+
+        ring = new RingView(c);
+        ring.setStrokeDp(9f);
+        ring.setColors(Ui.alpha(Palette.gold, 0.16f), Palette.gold);
+        ring.setProgress(progressOf(count));
+        circle.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        FrameLayout disc = new FrameLayout(c);
+        disc.setBackground(Ui.bgStroke(Palette.surface, 200, Palette.stroke, 1, c));
+        FrameLayout.LayoutParams dp2 = new FrameLayout.LayoutParams(dp(198), dp(198));
+        dp2.gravity = Gravity.CENTER;
+        circle.addView(disc, dp2);
 
         LinearLayout inner = Ui.col(c);
         inner.setGravity(Gravity.CENTER);
-        countView = Ui.t(c, String.valueOf(count), 52, 0xFFFBF7EC, Fonts.quranBold(c));
+        countView = Ui.t(c, String.valueOf(count), 64, Palette.text, Fonts.quranBold(c));
         countView.setGravity(Gravity.CENTER);
-        TextView label = Ui.t(c, DHIKR[prefs.tasbihDhikr()], 13, Ui.alpha(0xFFFFFFFF, 0.8f), Fonts.ui(c));
+        TextView label = Ui.t(c, DHIKR[prefs.tasbihDhikr()], 17, Palette.gold, Fonts.quranBold(c));
         label.setGravity(Gravity.CENTER);
         dhikrLabel = label;
-        TextView hint = Ui.t(c, "اضغط للتسبيح", 10.5f, Ui.alpha(0xFFFFFFFF, 0.45f), Fonts.ui(c));
+        TextView hint = Ui.t(c, "اضغط للتسبيح", 10.5f, Palette.textMuted, Fonts.ui(c));
         hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(6), 0, 0);
+        hint.setPadding(0, dp(8), 0, 0);
         inner.addView(countView);
         inner.addView(label);
         inner.addView(hint);
@@ -120,37 +135,44 @@ public class TasbihScreen extends Screen {
                 prefs.setTasbihCount(count);
                 prefs.setTasbihTotal(prefs.tasbihTotal() + 1);
                 prefs.setTasbihToday(prefs.tasbihToday() + 1);
-                update();
+                animateNumber(count);
+                animateArc();
+                updateStats();
                 if (prefs.vibration()) v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                // every tap: the bead circle presses in and springs back, the number pops
                 v.animate().cancel();
-                v.setScaleX(0.94f);
-                v.setScaleY(0.94f);
-                v.animate().scaleX(1.02f).scaleY(1.02f).setDuration(110).start();
-                v.animate().scaleX(1f).scaleY(1f).setStartDelay(110).setDuration(130).start();
-                if (countView != null) {
-                    countView.animate().cancel();
-                    countView.setScaleX(1.16f);
-                    countView.setScaleY(1.16f);
-                    countView.setTextColor(Palette.gold);
-                    countView.animate().scaleX(1f).scaleY(1f).setDuration(190).start();
-                    countView.postDelayed(new Runnable() {
-                        @Override public void run() { if (countView != null) countView.setTextColor(0xFFFBF7EC); }
-                    }, 260);
+                v.setScaleX(0.97f);
+                v.setScaleY(0.97f);
+                v.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+                int target = prefs.tasbihTarget();
+                if (target > 0 && count % target == 0) {
+                    Ui.toast(c, "كمّلت " + target + " تسبيحة");
+                    if (ring != null) ring.pulse();
                 }
-                if (count % 33 == 0) Ui.toast(c, "بلغت " + count + " تسبيحة");
             }
         });
-        center.addView(circle, new LinearLayout.LayoutParams(dp(224), dp(224)));
+        center.addView(circle, new LinearLayout.LayoutParams(dp(268), dp(268)));
         root.addView(center);
+
+        // target chips: 33 / 99 / open
+        targetRow = Ui.row(c);
+        targetRow.setGravity(Gravity.CENTER);
+        targetRow.setPadding(dp(18), dp(2), dp(18), dp(8));
+        addTargetChip(33, "33");
+        addTargetChip(99, "99");
+        addTargetChip(0, "مفتوح");
+        root.addView(targetRow);
 
         // stats
         LinearLayout stats = Ui.row(c);
         stats.setPadding(dp(18), dp(8), dp(18), dp(4));
-        stats.addView(statBox("اليوم", String.valueOf(prefs.tasbihToday()), true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout todayBox = (LinearLayout) statBox("اليوم", String.valueOf(prefs.tasbihToday()), true);
+        todayView = (TextView) todayBox.getChildAt(0);
+        stats.addView(todayBox, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         sp.rightMargin = dp(10);
-        stats.addView(statBox("الإجمالي", String.valueOf(prefs.tasbihTotal()), false), sp);
+        LinearLayout totalBox = (LinearLayout) statBox("الإجمالي", String.valueOf(prefs.tasbihTotal()), false);
+        totalView = (TextView) totalBox.getChildAt(0);
+        stats.addView(totalBox, sp);
         root.addView(stats);
 
         TextView reset = Ui.title(c, "تصفير العداد", 13, Palette.text);
@@ -171,13 +193,90 @@ public class TasbihScreen extends Screen {
                             @Override public void onClick(android.content.DialogInterface d, int w) {
                                 count = 0;
                                 prefs.setTasbihCount(0);
-                                update();
+                                countView.animate().cancel();
+                                countView.setAlpha(1f);
+                                countView.setTranslationY(0);
+                                countView.setText("0");
+                                if (ring != null) ring.setProgress(0f);
                             }
                         }).setNegativeButton("إلغاء", null).show();
             }
         });
         root.addView(reset);
         return sv;
+    }
+
+    private void addTargetChip(final int value, String label) {
+        final TextView chip = Ui.t(c, label, 12.5f, Palette.text, Fonts.uiBold(c));
+        Ui.chipStyle(chip, prefs.tasbihTarget() == value);
+        chip.setPadding(dp(18), dp(8), dp(18), dp(8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(6);
+        lp.rightMargin = dp(6);
+        chip.setLayoutParams(lp);
+        chip.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                prefs.setTasbihTarget(value);
+                styleTargets();
+                if (ring != null) ring.setProgress(progressOf(count));
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            }
+        });
+        targetRow.addView(chip);
+    }
+
+    private void styleTargets() {
+        if (targetRow == null) return;
+        int[] values = {33, 99, 0};
+        for (int i = 0; i < targetRow.getChildCount() && i < values.length; i++) {
+            TextView chip = (TextView) targetRow.getChildAt(i);
+            Ui.chipStyle(chip, prefs.tasbihTarget() == values[i]);
+        }
+    }
+
+    private float progressOf(int value) {
+        int target = prefs.tasbihTarget();
+        if (target <= 0) return 0f;
+        return (value % target) / (float) target;
+    }
+
+    /** Old number rises and fades, the new one comes up from below - 200 ms in total. */
+    private void animateNumber(final int value) {
+        if (countView == null) return;
+        final String next = String.valueOf(value);
+        countView.animate().cancel();
+        countView.setAlpha(1f);
+        countView.setTranslationY(0f);
+        countView.setText(String.valueOf(Math.max(0, value - 1)));
+        countView.animate().translationY(-dp(26)).alpha(0f).setDuration(90)
+                .setInterpolator(new DecelerateInterpolator())
+                .withEndAction(new Runnable() {
+                    @Override public void run() {
+                        if (countView == null) return;
+                        countView.setText(next);
+                        countView.setTranslationY(dp(26));
+                        countView.animate().translationY(0f).alpha(1f).setDuration(110)
+                                .setInterpolator(new DecelerateInterpolator()).start();
+                    }
+                }).start();
+    }
+
+    /** The arc fills with the same easing instead of jumping. */
+    private void animateArc() {
+        if (ring == null) return;
+        float to = progressOf(count);
+        if (arcAnim != null) arcAnim.cancel();
+        final float from = ring.getProgress();
+        // a completed cycle wraps back to zero: draw the refill rather than an empty jump
+        arcAnim = ValueAnimator.ofFloat(from, to);
+        arcAnim.setDuration(200);
+        arcAnim.setInterpolator(new DecelerateInterpolator());
+        arcAnim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override public void onAnimationUpdate(ValueAnimator a) {
+                if (ring != null) ring.setProgress((Float) a.getAnimatedValue());
+            }
+        });
+        arcAnim.start();
     }
 
     private View statBox(String label, String value, boolean first) {
@@ -199,7 +298,8 @@ public class TasbihScreen extends Screen {
         }
     }
 
-    private void update() {
-        if (countView != null) countView.setText(String.valueOf(count));
+    private void updateStats() {
+        if (todayView != null) todayView.setText(String.valueOf(prefs.tasbihToday()));
+        if (totalView != null) totalView.setText(String.valueOf(prefs.tasbihTotal()));
     }
 }

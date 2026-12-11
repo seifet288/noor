@@ -46,6 +46,9 @@ public class MoreScreen extends Screen {
         content.addView(row(R.drawable.ic_bookmark, "المفضلة", "السور والآيات والأذكار والقصص", new Runnable() {
             @Override public void run() { act.push(new FavoritesScreen(act)); }
         }));
+        content.addView(row(R.drawable.ic_fasting, "الصيام", "أيام الصيام في السنة وتذكير قبلها", new Runnable() {
+            @Override public void run() { act.push(new FastingScreen(act)); }
+        }));
         content.addView(row(R.drawable.ic_beads, "المسبحة", "عدّاد التسبيح والإحصائيات", new Runnable() {
             @Override public void run() { act.push(new TasbihScreen(act)); }
         }));

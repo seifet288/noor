@@ -26,6 +26,33 @@ public class RingView extends View {
         bar.setColor(Palette.gold);
     }
 
+    public void setStrokeDp(float dp) {
+        stroke = Ui.dpf(getContext(), dp);
+        track.setStrokeWidth(stroke);
+        bar.setStrokeWidth(stroke);
+        invalidate();
+    }
+
+    public void setColors(int trackColor, int barColor) {
+        track.setColor(trackColor);
+        bar.setColor(barColor);
+        invalidate();
+    }
+
+    public float getProgress() { return progress; }
+
+    /** A quick glow when a cycle completes. */
+    public void pulse() {
+        animate().cancel();
+        setScaleX(1f);
+        setScaleY(1f);
+        animate().scaleX(1.06f).scaleY(1.06f).setDuration(140).withEndAction(new Runnable() {
+            @Override public void run() {
+                animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+            }
+        }).start();
+    }
+
     public void setProgress(float p) {
         progress = Math.max(0f, Math.min(1f, p));
         invalidate();

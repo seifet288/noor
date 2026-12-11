@@ -3,8 +3,11 @@ package com.noor.app;
 import java.util.Calendar;
 
 /**
- * Gregorian to Hijri conversion using the arithmetic (Kuwaiti) algorithm.
- * Approximate: the official calendar may differ by a day depending on moon sighting.
+ * Gregorian to Hijri conversion.
+ *
+ * Uses the Umm al-Qura calendar (android.icu, the calendar Saudi Arabia prints), which is
+ * the same source the fasting page uses, so the whole app shows one Hijri date.
+ * The arithmetic algorithm stays as a fallback only. Moon sighting can still move a day.
  */
 public final class HijriDate {
     public static final String[] MONTHS = {
@@ -28,8 +31,18 @@ public final class HijriDate {
     }
 
     public static HijriDate fromGregorian(int y, int m, int d) {
-        double jd = PrayerCalculator.julian(y, m, d);
-        return fromJulian(jd);
+        try {
+            android.icu.util.IslamicCalendar ic = new android.icu.util.IslamicCalendar();
+            ic.setCalculationType(android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA);
+            ic.clear();
+            ic.set(y, m - 1, d, 12, 0, 0);
+            return new HijriDate(ic.get(android.icu.util.IslamicCalendar.YEAR),
+                    ic.get(android.icu.util.IslamicCalendar.MONTH) + 1,
+                    ic.get(android.icu.util.IslamicCalendar.DATE));
+        } catch (Throwable t) {
+            double jd = PrayerCalculator.julian(y, m, d);
+            return fromJulian(jd);
+        }
     }
 
     private static final long ISLAMIC_EPOCH = 227015L; // fixed day of 1 Muharram 1 AH

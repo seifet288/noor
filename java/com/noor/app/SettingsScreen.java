@@ -244,6 +244,12 @@ public class SettingsScreen extends Screen {
                 }
             }));
         }
+        content.addView(switchRow("تذكير الصيام (8 م)", prefs.fastingNotif(), new SwitchListener() {
+            @Override public void onChanged(boolean value) {
+                prefs.setFastingNotif(value);
+                Notifications.scheduleFasting(c);
+            }
+        }));
         content.addView(switchRow("صوت اللمس", prefs.touchSound(), new SwitchListener() {
             @Override public void onChanged(boolean value) {
                 prefs.setTouchSound(value);
