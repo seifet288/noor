@@ -286,9 +286,9 @@ public class SettingsScreen extends Screen {
         for (int i = 0; i < labels.length; i++) {
             final int mode = i;
             boolean on = prefs.themeMode() == i;
-            TextView chip = Ui.t(c, labels[i], 12.5f, on ? 0xFFFFFFFF : Palette.text, Fonts.ui(c));
+            TextView chip = Ui.t(c, labels[i], 12.5f, Palette.text, Fonts.ui(c));
             chip.setGravity(Gravity.CENTER);
-            chip.setBackground(Ui.ripple(c, on ? Palette.primary : Palette.surface, 14, Ui.alpha(Palette.gold, 0.2f)));
+            Ui.chipStyle(chip, on);
             chip.setPadding(0, dp(12), 0, dp(12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             lp.leftMargin = dp(4);

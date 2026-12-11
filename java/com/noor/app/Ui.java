@@ -159,6 +159,20 @@ public final class Ui {
         }
     }
 
+    /** Chip/row selection: gold fill, gold text and a gold edge when on; muted when off. */
+    public static void chipStyle(TextView chip, boolean on) {
+        Context ctx = chip.getContext();
+        if (on) {
+            chip.setBackground(rippleDrawable(ctx, bgStroke(Palette.goldSoft, 16, Palette.gold, 1, ctx), alpha(Palette.gold, 0.18f)));
+            chip.setTextColor(Palette.gold);
+            chip.setTypeface(Fonts.uiBold(ctx));
+        } else {
+            chip.setBackground(rippleDrawable(ctx, bgStroke(Palette.surfaceAlt, 16, Palette.stroke, 1, ctx), alpha(Palette.gold, 0.12f)));
+            chip.setTextColor(Palette.text);
+            chip.setTypeface(Fonts.ui(ctx));
+        }
+    }
+
     public static LinearLayout card(Context c) {
         LinearLayout l = col(c);
         l.setBackground(bgStroke(Palette.surface, 22, Palette.stroke, 1, c));

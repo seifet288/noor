@@ -11,6 +11,8 @@ import android.widget.TextView;
 
 public class StoriesScreen extends Screen {
 
+    @Override public int tab() { return 2; }
+
     public StoriesScreen(MainActivity a) {
         super(a);
     }

@@ -69,8 +69,8 @@ public class TasbihScreen extends Screen {
         for (int i = 0; i < DHIKR.length; i++) {
             final int idx = i;
             boolean on = i == prefs.tasbihDhikr();
-            TextView chip = Ui.t(c, DHIKR[i], 12.5f, on ? 0xFFFFFFFF : Palette.text, Fonts.ui(c));
-            chip.setBackground(Ui.ripple(c, on ? Palette.primary : Palette.surfaceAlt, 16, Ui.alpha(Palette.gold, 0.2f)));
+            TextView chip = Ui.t(c, DHIKR[i], 12.5f, Palette.text, Fonts.ui(c));
+            Ui.chipStyle(chip, on);
             chip.setPadding(dp(16), dp(9), dp(16), dp(9));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.leftMargin = dp(6);
@@ -122,10 +122,22 @@ public class TasbihScreen extends Screen {
                 prefs.setTasbihToday(prefs.tasbihToday() + 1);
                 update();
                 if (prefs.vibration()) v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
-                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(70).withEndAction(new Runnable() {
-                    @Override public void run() { }
-                }).start();
-                v.animate().scaleX(1f).scaleY(1f).setStartDelay(70).setDuration(120).start();
+                // every tap: the bead circle presses in and springs back, the number pops
+                v.animate().cancel();
+                v.setScaleX(0.94f);
+                v.setScaleY(0.94f);
+                v.animate().scaleX(1.02f).scaleY(1.02f).setDuration(110).start();
+                v.animate().scaleX(1f).scaleY(1f).setStartDelay(110).setDuration(130).start();
+                if (countView != null) {
+                    countView.animate().cancel();
+                    countView.setScaleX(1.16f);
+                    countView.setScaleY(1.16f);
+                    countView.setTextColor(Palette.gold);
+                    countView.animate().scaleX(1f).scaleY(1f).setDuration(190).start();
+                    countView.postDelayed(new Runnable() {
+                        @Override public void run() { if (countView != null) countView.setTextColor(0xFFFBF7EC); }
+                    }, 260);
+                }
                 if (count % 33 == 0) Ui.toast(c, "بلغت " + count + " تسبيحة");
             }
         });
@@ -183,8 +195,7 @@ public class TasbihScreen extends Screen {
         for (int i = 0; i < chipsRow.getChildCount(); i++) {
             TextView chip = (TextView) chipsRow.getChildAt(i);
             boolean on = i == prefs.tasbihDhikr();
-            chip.setBackground(Ui.ripple(c, on ? Palette.primary : Palette.surfaceAlt, 16, Ui.alpha(Palette.gold, 0.2f)));
-            chip.setTextColor(on ? 0xFFFFFFFF : Palette.text);
+            Ui.chipStyle(chip, on);
         }
     }
 

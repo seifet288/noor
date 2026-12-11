@@ -26,8 +26,9 @@ public class MainActivity extends Activity {
     private ImageView[] navIcons;
     private View[] navDots;
 
-    private static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_quran, R.drawable.ic_reels, R.drawable.ic_adhkar, R.drawable.ic_more};
-    private static final String[] TAB_NAMES = {"الرئيسية", "القرآن", "الريلز", "الأذكار", "المزيد"};
+    private static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_quran, Flags.SHOW_REELS ? R.drawable.ic_reels : R.drawable.ic_stories, R.drawable.ic_adhkar, R.drawable.ic_more};
+    private static final String[] TAB_NAMES = {"الرئيسية", "القرآن", "قصص الأنبياء", "الأذكار", "المزيد"};
+    private static final int[] TAB_IDS = {0, 1, 2, 3, 4};
 
     @Override
     protected void onCreate(Bundle b) {
@@ -93,8 +94,9 @@ public class MainActivity extends Activity {
         navLabels = new TextView[TAB_NAMES.length];
         navIcons = new ImageView[TAB_NAMES.length];
         navDots = new View[TAB_NAMES.length];
-        for (int i = 0; i < TAB_NAMES.length; i++) {
-            final int idx = i;
+        for (int k = 0; k < TAB_IDS.length; k++) {
+            final int idx = TAB_IDS[k];
+            final int i = idx;
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
@@ -134,7 +136,7 @@ public class MainActivity extends Activity {
         Screen s;
         switch (index) {
             case 1: s = new QuranScreen(this); break;
-            case 2: s = new ReelsScreen(this); break;
+            case 2: s = Flags.SHOW_REELS ? new ReelsScreen(this) : new StoriesScreen(this); break;
             case 3: s = new AdhkarScreen(this); break;
             case 4: s = new MoreScreen(this); break;
             default: s = new HomeScreen(this);
@@ -202,7 +204,9 @@ public class MainActivity extends Activity {
         int tab = stack.isEmpty() ? 0 : stack.get(stack.size() - 1).tab();
         boolean reels = tab == 2;
         navBar.setVisibility(reels ? View.GONE : View.VISIBLE);
-        for (int i = 0; i < TAB_NAMES.length; i++) {
+        for (int k = 0; k < TAB_IDS.length; k++) {
+            int i = TAB_IDS[k];
+            if (navIcons[i] == null) continue;
             boolean on = i == (tab < 0 ? currentTab : tab);
             navIcons[i].setColorFilter(on ? Palette.gold : Palette.textMuted);
             navLabels[i].setTextColor(on ? Palette.gold : Palette.textMuted);
