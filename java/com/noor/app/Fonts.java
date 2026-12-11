@@ -4,7 +4,7 @@ import android.content.Context;
 import android.graphics.Typeface;
 
 public final class Fonts {
-    private static Typeface ui, uiBold, uiLight, quran, quranBold;
+    private static Typeface ui, uiBold, uiLight, quran, quranBold, story;
 
     private Fonts() {}
 
@@ -24,12 +24,18 @@ public final class Fonts {
     }
 
     public static Typeface quran(Context c) {
-        if (quran == null) quran = Typeface.createFromAsset(c.getAssets(), "fonts/Amiri-Regular.ttf");
+        if (quran == null) quran = Typeface.createFromAsset(c.getAssets(), "fonts/ScheherazadeNew-Regular.ttf");
         return quran;
     }
 
+    /** Bold system Arabic face (same family WhatsApp uses) for the stories screens. */
+    public static Typeface story(Context c) {
+        if (story == null) story = Typeface.create("sans-serif", Typeface.BOLD);
+        return story;
+    }
+
     public static Typeface quranBold(Context c) {
-        if (quranBold == null) quranBold = Typeface.createFromAsset(c.getAssets(), "fonts/Amiri-Bold.ttf");
+        if (quranBold == null) quranBold = Typeface.createFromAsset(c.getAssets(), "fonts/ScheherazadeNew-Bold.ttf");
         return quranBold;
     }
 }

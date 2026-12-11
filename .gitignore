@@ -3,3 +3,4 @@ gen/
 *.iml
 .gradle/
 local.properties
+assets/reels/*.mp4

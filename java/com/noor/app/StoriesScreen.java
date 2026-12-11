@@ -83,9 +83,9 @@ public class StoriesScreen extends Screen {
         tp.gravity = Gravity.CENTER_VERTICAL;
         cover.addView(texts, tp);
 
-        TextView t = Ui.title(c, s.title, 16, 0xFFFBF7EC);
+        TextView t = Ui.t(c, s.title, 17, 0xFFFFFFFF, Fonts.story(c));
         texts.addView(t);
-        TextView sub = Ui.t(c, s.subtitle, 11, Ui.alpha(0xFFFFFFFF, 0.65f), Fonts.ui(c));
+        TextView sub = Ui.t(c, s.subtitle, 11.5f, Ui.alpha(0xFFFFFFFF, 0.72f), Fonts.ui(c));
         sub.setMaxLines(1);
         sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         texts.addView(sub);

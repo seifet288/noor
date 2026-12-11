@@ -43,7 +43,7 @@ public class AboutScreen extends Screen {
         hero.setBackground(Ui.gradient3(Palette.primary, Palette.primaryDeep, Palette.primary, 22, c));
         hero.setPadding(dp(20), dp(22), dp(20), dp(22));
         hero.addView(Ui.title(c, "نور NOOR", 22, 0xFFFBF7EC));
-        hero.addView(Ui.t(c, "تطبيق إسلامي للاستخدام اليومي · الإصدار 1.0", 11.5f, Ui.alpha(0xFFFFFFFF, 0.7f), Fonts.ui(c)));
+        hero.addView(Ui.t(c, "تطبيق إسلامي للاستخدام اليومي · الإصدار 1.2", 11.5f, Ui.alpha(0xFFFFFFFF, 0.7f), Fonts.ui(c)));
         content.addView(hero);
         content.addView(Ui.space(c, 16));
 
@@ -51,12 +51,18 @@ public class AboutScreen extends Screen {
                 + "التلاوات الصوتية: everyayah.com — ١٢ قارئًا.\n"
                 + "الأذكار: حصن المسلم للإمام سعيد بن علي بن وهف القحطاني (hisnmuslim.com).\n"
                 + "قصص الأنبياء: كتاب قصص الأنبياء للإمام ابن كثير، نص من ويكي مصدر.\n"
-                + "الريلز: فيديوهات من ويكيميديا كومنز بتراخيص مفتوحة، وكل فيديو يعرض اسمه ومؤلفه وترخيصه داخل التطبيق."));
+                + "الريلز: فيديوهات من ويكيميديا كومنز بتراخيص مفتوحة، وكل فيديو يعرض اسمه ومؤلفه وترخيصه داخل التطبيق.\n"
+                + "صوت الأذان: تسجيل \"The Adhan - Muslim Call to Prayer\" للمؤذن Aaqib Azeez، مرفوع على ويكيميديا كومنز بترخيص CC0 (الملكية العامة).\n"
+                + "تذكير الصلاة على النبي: تسجيل صوتي خاص بالتطبيق."));
         content.addView(Ui.space(c, 12));
         content.addView(block("ملاحظة عن التاريخ الهجري", "التاريخ الهجري داخل التطبيق محسوب حسابيًا (تقويم جدولي)، وقد يختلف يومًا واحدًا عن التقويم الرسمي المعتمد على رؤية الهلال."));
         content.addView(Ui.space(c, 12));
         content.addView(block("مواقيت الصلاة", "تُحسب على الجهاز حسب إحداثيات مدينتك وطريقة الحساب المختارة. الافتراضي في مصر: الهيئة المصرية العامة للمساحة."));
         content.addView(Ui.space(c, 12));
+        TextView by = Ui.t(c, "تطوير سيف", 12.5f, Palette.goldDeep, Fonts.uiBold(c));
+        by.setGravity(android.view.Gravity.CENTER);
+        by.setPadding(0, dp(6), 0, dp(10));
+        content.addView(by);
         content.addView(block("الخصوصية", "التطبيق لا يرسل بياناتك لأي جهة. الموقع يُستخدم فقط لحساب المواقيت، وكل الإعدادات والمفضلة محفوظة على جهازك."));
         return sv;
     }

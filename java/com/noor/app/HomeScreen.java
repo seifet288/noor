@@ -473,6 +473,10 @@ public class HomeScreen extends Screen {
         TextView t = Ui.t(c, "نص القرآن والتفسير: AlQuran Cloud · التلاوات: everyayah.com\nالأذكار: حصن المسلم · قصص الأنبياء: ابن كثير", 10, Palette.textFaint, Fonts.ui(c));
         t.setGravity(Gravity.CENTER);
         box.addView(t);
+        TextView by = Ui.t(c, "سيف", 9.5f, Ui.alpha(Palette.textFaint, 0.55f), Fonts.ui(c));
+        by.setGravity(Gravity.CENTER);
+        by.setPadding(0, dp(8), 0, 0);
+        box.addView(by);
         return box;
     }
 

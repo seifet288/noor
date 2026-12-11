@@ -117,4 +117,23 @@ public class Prefs {
 
     public int speedIdx() { return gi("speedIdx", 1); }
     public void setSpeedIdx(int v) { si("speedIdx", v); }
+
+    /** 0 = أذان كامل، 1 = تنبيه قصير، 2 = صامت */
+    public int adhanMode() { return gi("adhanMode", 0); }
+    public void setAdhanMode(int m) { si("adhanMode", m); }
+
+    public int adhanReciter() { return gi("adhanReciter", 0); }
+    public void setAdhanReciter(int r) { si("adhanReciter", r); }
+
+    public boolean salawatVoice() { return gb("salawatVoice", true); }
+    public void setSalawatVoice(boolean v) { sb("salawatVoice", v); }
+
+    public int salawatEvery() { return gi("salawatEvery", 2); }
+    public void setSalawatEvery(int h) { si("salawatEvery", h); }
+
+    public boolean salawatAllDay() { return gb("salawatAllDay", false); }
+    public void setSalawatAllDay(boolean v) { sb("salawatAllDay", v); }
+
+    public String salawatText() { return gs("salawatText", "صلِّ على النبي ﷺ — اذكر الله"); }
+    public void setSalawatText(String s) { ss("salawatText", s); }
 }

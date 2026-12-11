@@ -13,34 +13,109 @@ import android.net.Uri;
 import android.os.Build;
 
 import java.util.Calendar;
-import java.util.Random;
+import java.util.List;
 import java.util.TimeZone;
 
 public class Notifications {
 
+    /** Legacy channel ids kept for reference; live ids are built from the user's sound choice. */
     public static final String CH_PRAYER = "prayer_times";
     public static final String CH_SALAWAT = "salawat_reminders";
 
+    public static final String[] ADHAN_MODES = {"أذان كامل", "تنبيه قصير", "صامت"};
+
+    /** Muezzin recordings bundled in res/raw. One entry per recording. */
+    private static final int[] ADHAN_FULL = {R.raw.adhan_full};
+    public static final String[] MUEZZINS = {"أذان — تسجيل مرخّص (CC0)"};
+
+    /** Hours window for the dhikr reminder when "quiet hours" is on. */
+    private static final int QUIET_START = 8;
+    private static final int QUIET_END = 22;
+
+    private static Prefs prefsOf(Context c) {
+        return App.I != null ? App.I.prefs : new Prefs(c);
+    }
+
+    public static String prayerChannelId(Prefs p) {
+        int mode = p.adhanMode();
+        if (mode == 2) return "prayer_v2_silent";
+        return "prayer_v2_" + mode + "_" + p.adhanReciter();
+    }
+
+    public static String salawatChannelId(Prefs p) {
+        return "salawat_v2_" + (p.salawatVoice() ? "voice" : "tone");
+    }
+
+    private static Uri rawUri(Context c, int res) {
+        return Uri.parse("android.resource://" + c.getPackageName() + "/" + res);
+    }
+
+    /** Sound for the prayer channel: null means silent. */
+    public static Uri prayerSound(Context c, Prefs p) {
+        int mode = p.adhanMode();
+        if (mode == 2) return null;
+        if (mode == 1) return rawUri(c, R.raw.adhan_short);
+        int r = p.adhanReciter();
+        if (r < 0 || r >= ADHAN_FULL.length) r = 0;
+        return rawUri(c, ADHAN_FULL[r]);
+    }
+
+    public static Uri salawatSound(Context c, Prefs p) {
+        if (p.salawatVoice()) return rawUri(c, R.raw.salawat_voice);
+        Uri fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        return fallback;
+    }
+
+    private static AudioAttributes alarmAttrs() {
+        return new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+    }
+
+    private static AudioAttributes notifAttrs() {
+        return new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+    }
+
+    /**
+     * Creates the channels the current settings need and drops the stale ones.
+     * A channel's sound cannot be changed after creation, so the channel id carries the
+     * chosen sound; switching the sound creates a fresh channel with the new sound.
+     */
     public static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        if (sound == null) sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        Prefs p = prefsOf(c);
 
-        NotificationChannel prayer = new NotificationChannel(CH_PRAYER, "أوقات الصلاة", NotificationManager.IMPORTANCE_HIGH);
-        prayer.setDescription("إشعار عند دخول وقت كل صلاة");
-        AudioAttributes attrs = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-        prayer.setSound(sound, attrs);
+        String pid = prayerChannelId(p);
+        Uri ps = prayerSound(c, p);
+        NotificationChannel prayer = new NotificationChannel(pid, "أوقات الصلاة", NotificationManager.IMPORTANCE_HIGH);
+        prayer.setDescription("إشعار عند دخول وقت كل صلاة مع صوت الأذان");
+        if (ps == null) {
+            prayer.setSound(null, null);
+        } else {
+            prayer.setSound(ps, alarmAttrs());
+        }
         prayer.enableVibration(true);
         nm.createNotificationChannel(prayer);
 
-        NotificationChannel salawat = new NotificationChannel(CH_SALAWAT, "تذكير الصلاة على النبي", NotificationManager.IMPORTANCE_DEFAULT);
-        salawat.setDescription("تذكيرات عشوائية خلال اليوم للصلاة على النبي ﷺ");
-        salawat.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), attrs);
+        String sid = salawatChannelId(p);
+        NotificationChannel salawat = new NotificationChannel(sid, "تذكير الصلاة على النبي", NotificationManager.IMPORTANCE_DEFAULT);
+        salawat.setDescription("تذكير بالصلاة على النبي وذكر الله خلال اليوم");
+        salawat.setSound(salawatSound(c, p), notifAttrs());
         nm.createNotificationChannel(salawat);
+
+        List<NotificationChannel> all = nm.getNotificationChannels();
+        for (NotificationChannel ch : all) {
+            String id = ch.getId();
+            boolean stale = (id.startsWith("prayer") && !id.equals(pid))
+                    || (id.startsWith("salawat") && !id.equals(sid));
+            if (stale) {
+                try { nm.deleteNotificationChannel(id); } catch (Exception ignored) { }
+            }
+        }
     }
 
     private static PendingIntent contentIntent(Context c) {
@@ -53,9 +128,10 @@ public class Notifications {
 
     public static void showPrayer(Context c, String name, String time) {
         ensureChannels(c);
+        Prefs p = prefsOf(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(c, CH_PRAYER)
+                ? new Notification.Builder(c, prayerChannelId(p))
                 : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_noor)
                 .setContentTitle("حان الآن وقت صلاة " + name)
@@ -66,23 +142,31 @@ public class Notifications {
                 .setShowWhen(true);
         if (Build.VERSION.SDK_INT < 26) {
             b.setPriority(Notification.PRIORITY_HIGH);
-            b.setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE);
+            Uri s = prayerSound(c, p);
+            if (s != null) b.setSound(s);
+            b.setDefaults(Notification.DEFAULT_VIBRATE);
         }
         nm.notify(name.hashCode(), b.build());
     }
 
     public static void showSalawat(Context c) {
         ensureChannels(c);
+        Prefs p = prefsOf(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(c, CH_SALAWAT)
+                ? new Notification.Builder(c, salawatChannelId(p))
                 : new Notification.Builder(c);
+        String text = p.salawatText();
         b.setSmallIcon(R.drawable.ic_stat_noor)
-                .setContentTitle("صلِّ على النبي ﷺ")
-                .setContentText("اللهم صلِّ وسلم على نبينا محمد")
+                .setContentTitle("تذكير")
+                .setContentText(text)
+                .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(contentIntent(c))
                 .setAutoCancel(true);
-        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_DEFAULT);
+        if (Build.VERSION.SDK_INT < 26) {
+            b.setPriority(Notification.PRIORITY_DEFAULT);
+            b.setSound(salawatSound(c, p));
+        }
         nm.notify(7711, b.build());
     }
 
@@ -95,9 +179,25 @@ public class Notifications {
         return PendingIntent.getBroadcast(c, code, i, flags);
     }
 
-    private static void setAlarm(Context c, long triggerAt, PendingIntent pi) {
+    /**
+     * Schedules an alarm that survives Doze and app kill.
+     * Prayer times use setAlarmClock (most reliable, shows the next alarm in the status bar);
+     * everything else falls back to exact-and-allow-while-idle.
+     */
+    private static void setAlarm(Context c, long triggerAt, PendingIntent pi, boolean alarmClock) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
+        if (alarmClock) {
+            try {
+                Intent show = new Intent(c, MainActivity.class);
+                show.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent showPi = PendingIntent.getActivity(c, 9100, show, flags);
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(triggerAt, showPi), pi);
+                return;
+            } catch (Exception ignored) { }
+        }
         try {
             if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
@@ -107,6 +207,10 @@ public class Notifications {
         } catch (SecurityException e) {
             try { am.set(AlarmManager.RTC_WAKEUP, triggerAt, pi); } catch (Exception ignored) { }
         }
+    }
+
+    private static void setAlarm(Context c, long triggerAt, PendingIntent pi) {
+        setAlarm(c, triggerAt, pi, false);
     }
 
     public static void cancelAll(Context c) {
@@ -125,7 +229,7 @@ public class Notifications {
 
     /** Schedules today's and tomorrow's prayer notifications for enabled prayers. */
     public static void scheduleAll(Context c) {
-        Prefs prefs = App.I != null ? App.I.prefs : new Prefs(c);
+        Prefs prefs = prefsOf(c);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         cancelAll(c);
@@ -148,35 +252,44 @@ public class Notifications {
                 if (trigger <= now + 3000) continue;
                 PendingIntent pi = alarmIntent(c, PrayerReceiver.class, 100 * day + i,
                         "noor.PRAYER." + i + "." + day, PrayerCalculator.NAMES[i]);
-                setAlarm(c, trigger, pi);
+                setAlarm(c, trigger, pi, true);
             }
         }
         scheduleSalawat(c);
     }
 
+    /** Repeats the dhikr reminder every N hours, skipping quiet hours unless the user wants all day. */
     public static void scheduleSalawat(Context c) {
-        Prefs prefs = App.I != null ? App.I.prefs : new Prefs(c);
+        Prefs prefs = prefsOf(c);
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = alarmIntent(c, SalawatReceiver.class, 5500, "noor.SALAWAT", null);
         am.cancel(pi);
         if (!prefs.salawatNotif()) return;
 
-        int perDay = Math.max(1, Math.min(12, prefs.salawatPerDay()));
+        int every = prefs.salawatEvery();
+        if (every < 1) every = 1;
+        if (every > 12) every = 12;
         TimeZone tz = TimeZone.getTimeZone(prefs.cityTz());
-        Calendar now = Calendar.getInstance(tz);
-        int hour = now.get(Calendar.HOUR_OF_DAY);
-        if (hour < 8) {
-            now.set(Calendar.HOUR_OF_DAY, 8);
-            now.set(Calendar.MINUTE, 0);
-        } else if (hour >= 22) {
-            now.add(Calendar.DAY_OF_YEAR, 1);
-            now.set(Calendar.HOUR_OF_DAY, 8);
-            now.set(Calendar.MINUTE, 0);
+        Calendar next = Calendar.getInstance(tz);
+        next.set(Calendar.SECOND, 0);
+        next.set(Calendar.MILLISECOND, 0);
+        next.add(Calendar.HOUR_OF_DAY, every);
+        if (!prefs.salawatAllDay()) {
+            int h = next.get(Calendar.HOUR_OF_DAY);
+            if (h < QUIET_START) {
+                next.set(Calendar.HOUR_OF_DAY, QUIET_START);
+                next.set(Calendar.MINUTE, 0);
+            } else if (h >= QUIET_END) {
+                next.add(Calendar.DAY_OF_YEAR, 1);
+                next.set(Calendar.HOUR_OF_DAY, QUIET_START);
+                next.set(Calendar.MINUTE, 0);
+            }
         }
-        long span = (14L * 3600L * 1000L) / perDay;
-        long offset = (long) (new Random().nextDouble() * span * 0.85) + 60000L;
-        long trigger = now.getTimeInMillis() + offset;
+        long trigger = next.getTimeInMillis();
+        if (trigger <= System.currentTimeMillis() + 60000L) {
+            trigger = System.currentTimeMillis() + (long) every * 3600000L;
+        }
         setAlarm(c, trigger, pi);
     }
 }

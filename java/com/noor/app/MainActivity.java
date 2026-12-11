@@ -162,6 +162,14 @@ public class MainActivity extends Activity {
         }
         Screen now = stack.get(stack.size() - 1);
         View v = now.view();
+        // show() detaches the covered screen when a new one is pushed, so re-attach it here.
+        // Without this the host is left empty and the app shows a blank screen after back.
+        if (v.getParent() != host) {
+            if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+            host.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            v.setAlpha(0f);
+            v.setTranslationX(Ui.dpf(this, 34));
+        }
         v.animate().alpha(1f).translationX(0f).setDuration(220).start();
         now.onShow();
         updateNav();

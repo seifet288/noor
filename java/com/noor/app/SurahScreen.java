@@ -111,7 +111,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
         LinearLayout head = Ui.col(c);
         head.setPadding(0, dp(6), 0, dp(10));
-        TextView bas = Ui.quran(c, App.I.quran.basmala, 20, Palette.goldDeep);
+        TextView bas = Ui.quran(c, App.I.quran.basmala, 22, Palette.goldDeep);
         bas.setGravity(Gravity.CENTER);
         if (surah == 1 || surah == 9) bas.setVisibility(View.GONE);
         head.addView(bas);
@@ -179,10 +179,10 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         sp.setSpan(new ForegroundColorSpan(Palette.goldDeep), Math.max(0, start), sp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sp.setSpan(new RelativeSizeSpan(0.78f), Math.max(0, start), sp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         t.setText(sp);
-        t.setTextSize(21);
+        t.setTextSize(23.5f);
         t.setTextColor(Palette.text);
         t.setTypeface(Fonts.quran(c));
-        t.setLineSpacing(Ui.dpf(c, 11), 1f);
+        t.setLineSpacing(Ui.dpf(c, 13), 1.02f);
         t.setPadding(dp(12), dp(12), dp(12), dp(12));
         if (num == playingAyah) {
             t.setBackground(Ui.bg(Palette.goldSoft, 14, c));

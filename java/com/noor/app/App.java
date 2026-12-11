@@ -26,6 +26,7 @@ public class App extends Application {
         reels = new ReelsRepo(this);
         cities = new CitiesRepo(this);
         audio = new QuranAudio();
+        Notifications.ensureChannels(this);
     }
 
     public boolean isDarkNow() {

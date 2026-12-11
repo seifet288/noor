@@ -233,7 +233,22 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
         errorText.setVisibility(View.GONE);
         try {
             player = new MediaPlayer();
-            player.setDataSource(r.url);
+            if (r.file != null && r.file.length() > 0) {
+                java.io.File cached = new java.io.File(c.getCacheDir(),
+                        r.file.replace('/', '_'));
+                if (!cached.exists() || cached.length() == 0) {
+                    java.io.InputStream in = c.getAssets().open(r.file);
+                    java.io.FileOutputStream fo = new java.io.FileOutputStream(cached);
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) fo.write(buf, 0, n);
+                    fo.close();
+                    in.close();
+                }
+                player.setDataSource(cached.getAbsolutePath());
+            } else {
+                player.setDataSource(r.url);
+            }
             player.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(MediaPlayer mp) {
                     prepared = true;

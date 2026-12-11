@@ -112,15 +112,49 @@ public class SettingsScreen extends Screen {
                 if (value) requestNotifPermission();
             }
         }));
-        content.addView(pickRow("عدد التذكيرات اليومية", String.valueOf(prefs.salawatPerDay()), new Runnable() {
+        content.addView(pickRow("صوت الأذان", Notifications.ADHAN_MODES[prefs.adhanMode()], new Runnable() {
             @Override public void run() {
-                final String[] options = {"1", "2", "3", "5", "8", "12"};
-                int current = 2;
-                for (int i = 0; i < options.length; i++) if (Integer.parseInt(options[i]) == prefs.salawatPerDay()) current = i;
-                Ui.dialog(c).setTitle("عدد التذكيرات في اليوم")
-                        .setSingleChoiceItems(options, current, new android.content.DialogInterface.OnClickListener() {
+                Ui.dialog(c).setTitle("صوت الأذان")
+                        .setSingleChoiceItems(Notifications.ADHAN_MODES, prefs.adhanMode(), new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int which) {
-                                prefs.setSalawatPerDay(Integer.parseInt(options[which]));
+                                prefs.setAdhanMode(which);
+                                d.dismiss();
+                                Notifications.ensureChannels(c);
+                                act.pop();
+                                act.push(new SettingsScreen(act));
+                            }
+                        }).show();
+            }
+        }));
+        if (Notifications.MUEZZINS.length > 1) {
+            content.addView(pickRow("المؤذن", Notifications.MUEZZINS[prefs.adhanReciter()], new Runnable() {
+                @Override public void run() {
+                    Ui.dialog(c).setTitle("المؤذن")
+                            .setSingleChoiceItems(Notifications.MUEZZINS, prefs.adhanReciter(), new android.content.DialogInterface.OnClickListener() {
+                                @Override public void onClick(android.content.DialogInterface d, int which) {
+                                    prefs.setAdhanReciter(which);
+                                    d.dismiss();
+                                    Notifications.ensureChannels(c);
+                                    act.pop();
+                                    act.push(new SettingsScreen(act));
+                                }
+                            }).show();
+                }
+            }));
+        }
+        content.addView(pickRow("التذكير كل", everyLabel(prefs.salawatEvery()), new Runnable() {
+            @Override public void run() {
+                final int[] hours = {1, 2, 3, 4};
+                final String[] labels = new String[hours.length];
+                int current = 1;
+                for (int i = 0; i < hours.length; i++) {
+                    labels[i] = everyLabel(hours[i]);
+                    if (hours[i] == prefs.salawatEvery()) current = i;
+                }
+                Ui.dialog(c).setTitle("التذكير كل كام ساعة")
+                        .setSingleChoiceItems(labels, current, new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int which) {
+                                prefs.setSalawatEvery(hours[which]);
                                 d.dismiss();
                                 Notifications.scheduleSalawat(c);
                                 act.pop();
@@ -129,13 +163,59 @@ public class SettingsScreen extends Screen {
                         }).show();
             }
         }));
+        content.addView(switchRow("صوت التذكير (تسجيل صوتي)", prefs.salawatVoice(), new SwitchListener() {
+            @Override public void onChanged(boolean value) {
+                prefs.setSalawatVoice(value);
+                Notifications.ensureChannels(c);
+            }
+        }));
+        content.addView(switchRow("تذكير طوال اليوم بدون ساعات هدوء", prefs.salawatAllDay(), new SwitchListener() {
+            @Override public void onChanged(boolean value) {
+                prefs.setSalawatAllDay(value);
+                Notifications.scheduleSalawat(c);
+            }
+        }));
+        content.addView(pickRow("نص التذكير", prefs.salawatText(), new Runnable() {
+            @Override public void run() {
+                final android.widget.EditText input = new android.widget.EditText(c);
+                input.setText(prefs.salawatText());
+                input.setTextSize(14);
+                input.setPadding(dp(16), dp(10), dp(16), dp(10));
+                input.setGravity(Gravity.RIGHT);
+                Ui.dialog(c).setTitle("نص التذكير")
+                        .setView(input)
+                        .setPositiveButton("حفظ", new android.content.DialogInterface.OnClickListener() {
+                            @Override public void onClick(android.content.DialogInterface d, int which) {
+                                String v = input.getText().toString().trim();
+                                if (v.length() > 0) prefs.setSalawatText(v);
+                                act.pop();
+                                act.push(new SettingsScreen(act));
+                            }
+                        })
+                        .setNegativeButton("إلغاء", null)
+                        .show();
+            }
+        }));
+        if (Build.VERSION.SDK_INT >= 23) {
+            content.addView(pickRow("تشغيل في الخلفية بدون قيود", "إيقاف توفير البطارية", new Runnable() {
+                @Override public void run() {
+                    try {
+                        Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:" + c.getPackageName()));
+                        c.startActivity(i);
+                    } catch (Exception e) {
+                        Ui.toast(c, "افتح إعدادات النظام ثم البطارية واستثنِ التطبيق");
+                    }
+                }
+            }));
+        }
         if (Build.VERSION.SDK_INT >= 26) {
             content.addView(pickRow("صوت التنبيه", "إعدادات صوت الإشعار", new Runnable() {
                 @Override public void run() {
                     try {
                         Intent i = new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
                         i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.getPackageName());
-                        i.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, Notifications.CH_PRAYER);
+                        i.putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, Notifications.prayerChannelId(prefs));
                         c.startActivity(i);
                     } catch (Exception e) {
                         Ui.toast(c, "افتح إعدادات التطبيق لتغيير الصوت");
@@ -161,7 +241,7 @@ public class SettingsScreen extends Screen {
         }));
         content.addView(Ui.space(c, 16));
 
-        TextView note = Ui.t(c, "الإشعارات تعمل على الجهاز بعد منح الإذن. بعض الهواتف تقيّد العمل في الخلفية لتوفير البطارية، وقد تحتاج استثناء التطبيق من تحسين البطارية.",
+        TextView note = Ui.t(c, "الإشعارات شغالة والتطبيق مقفول: كل الجدولة على مستوى النظام (AlarmManager) وبتعيد ضبط نفسها بعد كل إشعار. بعض الهواتف زي شاومي وأوبو بتمنع الإشعارات لما التطبيق مقفول، فاستخدم خيار «تشغيل في الخلفية بدون قيود» تحت.",
                 10.5f, Palette.textFaint, Fonts.ui(c));
         content.addView(note);
         return sv;
@@ -169,6 +249,14 @@ public class SettingsScreen extends Screen {
 
     private interface SwitchListener {
         void onChanged(boolean value);
+    }
+
+    private String everyLabel(int hours) {
+        if (hours == 1) return "كل ساعة";
+        if (hours == 2) return "كل ساعتين";
+        if (hours == 3) return "كل ٣ ساعات";
+        if (hours == 4) return "كل ٤ ساعات";
+        return "كل " + Ui.arabicNum(hours) + " ساعات";
     }
 
     private void requestNotifPermission() {

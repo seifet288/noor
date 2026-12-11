@@ -12,6 +12,11 @@ public class ReelsRepo {
     public static class Reel {
         public int id;
         public String title, url, page, license, licenseUrl, artist, desc;
+        public String file;      // bundled clip under assets/ (reels/001.mp4)
+        public String ayahs;     // which ayahs the clip covers
+        public String reciter;
+        public int surah;
+        public double duration;
     }
 
     public final List<Reel> reels = new ArrayList<>();
@@ -40,6 +45,11 @@ public class ReelsRepo {
                             else if ("license_url".equals(f)) reel.licenseUrl = r.nextString();
                             else if ("artist".equals(f)) reel.artist = r.nextString();
                             else if ("desc".equals(f)) reel.desc = r.nextString();
+                            else if ("file".equals(f)) reel.file = r.nextString();
+                            else if ("ayahs".equals(f)) reel.ayahs = r.nextString();
+                            else if ("reciter".equals(f)) reel.reciter = r.nextString();
+                            else if ("surah".equals(f)) reel.surah = r.nextInt();
+                            else if ("duration".equals(f)) reel.duration = r.nextDouble();
                             else r.skipValue();
                         }
                         r.endObject();

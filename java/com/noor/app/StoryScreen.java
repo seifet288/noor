@@ -62,12 +62,14 @@ public class StoryScreen extends Screen {
         root.addView(Ui.divider(c));
 
         scroller = new ScrollView(c);
-        scroller.setBackgroundColor(Palette.bg);
+        // white bold story text needs a dark reading surface in both themes
+        scroller.setBackgroundColor(0xFF0E1A1D);
         scroller.setClipToPadding(false);
         root.addView(scroller, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         bodyBox = Ui.col(c);
-        bodyBox.setPadding(dp(18), dp(14), dp(18), dp(18));
+        bodyBox.setBackgroundColor(0xFF0E1A1D);
+        bodyBox.setPadding(dp(20), dp(18), dp(20), dp(24));
         scroller.addView(bodyBox);
 
         // pager bar
@@ -99,13 +101,13 @@ public class StoryScreen extends Screen {
 
     private void render() {
         bodyBox.removeAllViews();
-        TextView head = Ui.t(c, story.subtitle, 11.5f, Palette.goldDeep, Fonts.uiBold(c));
+        TextView head = Ui.t(c, story.subtitle, 13f, 0xFFE2C170, Fonts.story(c));
         bodyBox.addView(head);
-        TextView body = Ui.t(c, story.parts[page], 15.5f, Palette.text, Fonts.quran(c));
-        body.setLineSpacing(Ui.dpf(c, 8), 1f);
+        TextView body = Ui.t(c, story.parts[page], 17.5f, 0xFFFFFFFF, Fonts.story(c));
+        body.setLineSpacing(Ui.dpf(c, 11), 1.05f);
         body.setPadding(0, dp(12), 0, 0);
         bodyBox.addView(body);
-        TextView src = Ui.t(c, "المصدر: قصص الأنبياء — ابن كثير", 10, Palette.textFaint, Fonts.ui(c));
+        TextView src = Ui.t(c, "المصدر: قصص الأنبياء — ابن كثير", 10.5f, 0xFF8A9490, Fonts.ui(c));
         src.setPadding(0, dp(16), 0, 0);
         bodyBox.addView(src);
         if (pageLabel != null) pageLabel.setText((page + 1) + " / " + story.parts.length);
