@@ -47,8 +47,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         LinearLayout bar = Ui.row(c);
         bar.setBackgroundColor(Palette.bg);
         bar.setPadding(dp(14), dp(12), dp(14), dp(8));
-        android.widget.ImageView back = Ui.icon(c, R.drawable.ic_back, Palette.text, 22);
-        back.setPadding(dp(2), dp(2), dp(2), dp(2));
+        android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
+        Ui.marginStart(back, dp(2));
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.pop(); }
         });
@@ -60,18 +60,18 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         titleCol.addView(Ui.t(c, s.type + " · " + Ui.arabicNum(s.ayahCount) + " آية", 10.5f, Palette.textMuted, Fonts.ui(c)));
         bar.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        android.widget.ImageView reciterBtn = Ui.icon(c, R.drawable.ic_volume, Palette.textMuted, 20);
-        reciterBtn.setPadding(dp(6), dp(6), dp(6), dp(6));
+        android.widget.ImageView reciterBtn = Ui.iconButton(c, R.drawable.ic_volume, Palette.textMuted);
+        Ui.marginStart(reciterBtn, dp(8));
         reciterBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseReciter(); }
         });
         bar.addView(reciterBtn);
 
         final String surahKey = "surah:" + surah;
-        final android.widget.ImageView surahFav = Ui.icon(c,
+        final android.widget.ImageView surahFav = Ui.iconButton(c,
                 prefs.isFav(surahKey) ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark,
-                prefs.isFav(surahKey) ? Palette.gold : Palette.textMuted, 20);
-        surahFav.setPadding(dp(6), dp(6), dp(6), dp(6));
+                prefs.isFav(surahKey) ? Palette.gold : Palette.textMuted);
+        Ui.marginStart(surahFav, dp(8));
         surahFav.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 prefs.toggleFav(surahKey);
@@ -84,10 +84,11 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         });
         bar.addView(surahFav);
 
-        final android.widget.ImageView playBtn = Ui.icon(c, R.drawable.ic_play, Palette.goldDeep, 24);
-        playBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        final android.widget.ImageView playBtn = Ui.iconButton(c, R.drawable.ic_play, Palette.goldDeep);
+        Ui.marginStart(playBtn, dp(4));
         playBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                Ui.pop(playBtn);
                 if (App.I.audio.isPlaying()) {
                     App.I.audio.pause();
                 } else if (App.I.audio.surah() == surah && audioBar.getVisibility() == View.VISIBLE) {
@@ -307,7 +308,15 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     }
 
     @Override public void onPlayingChanged(boolean playing) {
-        if (playIcon != null) playIcon.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        if (playIcon != null) {
+            int want = playing ? R.drawable.ic_pause : R.drawable.ic_play;
+            if (playIcon.getTag() == null || ((Integer) playIcon.getTag()) != want) {
+                playIcon.setTag(want);
+                playIcon.setImageResource(want);
+                playIcon.setColorFilter(playing ? Palette.gold : Palette.text);
+                Ui.pop(playIcon);
+            }
+        }
     }
 
     @Override public void onAudioError(String message) {

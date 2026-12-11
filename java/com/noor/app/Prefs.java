@@ -134,6 +134,15 @@ public class Prefs {
     public boolean salawatAllDay() { return gb("salawatAllDay", false); }
     public void setSalawatAllDay(boolean v) { sb("salawatAllDay", v); }
 
+    public long updateCheckedAt() { return sp.getLong("updateCheckedAt", 0L); }
+    public void setUpdateCheckedAt(long v) { sp.edit().putLong("updateCheckedAt", v).apply(); }
+
+    public int updateCode() { return gi("updateCode", 0); }
+    public String updateName() { return gs("updateName", ""); }
+    public void setUpdateInfo(int code, String name) {
+        sp.edit().putInt("updateCode", code).putString("updateName", name).apply();
+    }
+
     public String salawatText() { return gs("salawatText", "صلِّ على النبي ﷺ — اذكر الله"); }
     public void setSalawatText(String s) { ss("salawatText", s); }
 }

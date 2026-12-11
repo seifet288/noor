@@ -80,6 +80,10 @@ public class HomeScreen extends Screen {
         content.addView(buildSalawatCard());
         content.addView(Ui.space(c, 16));
         content.addView(buildAdhkarCard());
+        if (prefs.updateCode() > 0) {
+            content.addView(Ui.space(c, 16));
+            content.addView(buildUpdateCard());
+        }
         content.addView(Ui.space(c, 22));
         content.addView(buildFooter());
 
@@ -464,6 +468,21 @@ public class HomeScreen extends Screen {
             @Override public void onClick(View v) { act.push(new AdhkarDetailScreen(act, "cat27")); }
         });
         Ui.pressScale(card);
+        return card;
+    }
+
+    private View buildUpdateCard() {
+        LinearLayout card = Ui.row(c);
+        card.setBackground(Ui.rippleDrawable(c, Ui.bgStroke(Palette.surface, 18, Palette.goldSoft, 1, c), Ui.alpha(Palette.gold, 0.12f)));
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout texts = Ui.col(c);
+        texts.addView(Ui.title(c, "تحديث متاح", 14, Palette.goldDeep));
+        texts.addView(Ui.t(c, "الإصدار " + prefs.updateName() + " جاهز للتنزيل", 11.5f, Palette.textMuted, Fonts.ui(c)));
+        card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 16));
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { act.push(new UpdateScreen(act)); }
+        });
         return card;
     }
 

@@ -32,7 +32,7 @@ public class StoryScreen extends Screen {
 
         LinearLayout bar = Ui.row(c);
         bar.setPadding(dp(14), dp(12), dp(14), dp(8));
-        android.widget.ImageView back = Ui.icon(c, R.drawable.ic_back, Palette.text, 22);
+        android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
         back.setPadding(dp(2), dp(2), dp(2), dp(2));
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.pop(); }
@@ -43,10 +43,10 @@ public class StoryScreen extends Screen {
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final String key = "story:" + storyId;
-        final android.widget.ImageView fav = Ui.icon(c,
+        final android.widget.ImageView fav = Ui.iconButton(c,
                 prefs.isFav(key) ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark,
-                prefs.isFav(key) ? Palette.gold : Palette.textMuted, 20);
-        fav.setPadding(dp(6), dp(6), dp(6), dp(6));
+                prefs.isFav(key) ? Palette.gold : Palette.textMuted);
+        Ui.marginStart(fav, dp(8));
         fav.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 prefs.toggleFav(key);

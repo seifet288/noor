@@ -139,6 +139,26 @@ public final class Ui {
         return iv;
     }
 
+    /** Header icon: a 26dp glyph inside a 48dp touch target. */
+    public static ImageView iconButton(Context c, int res, int tint) {
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(res);
+        iv.setColorFilter(tint);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int box = dp(c, 48);
+        int pad = dp(c, 11);
+        iv.setPadding(pad, pad, pad, pad);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(box, box));
+        return iv;
+    }
+
+    /** Start margin on an icon button's existing layout params. */
+    public static void marginStart(View v, int px) {
+        if (v.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+            ((LinearLayout.LayoutParams) v.getLayoutParams()).setMarginStart(px);
+        }
+    }
+
     public static LinearLayout card(Context c) {
         LinearLayout l = col(c);
         l.setBackground(bgStroke(Palette.surface, 22, Palette.stroke, 1, c));
@@ -189,6 +209,17 @@ public final class Ui {
                 return false;
             }
         });
+    }
+
+    /** Pop a play/pause control: 0.85 -> 1.15 -> 1 with a colour flash, ~230ms. */
+    public static void pop(View v) {
+        v.animate().cancel();
+        v.setScaleX(0.85f);
+        v.setScaleY(0.85f);
+        v.animate().scaleX(1.15f).scaleY(1.15f).setDuration(120).start();
+        v.animate().scaleX(1f).scaleY(1f).setStartDelay(130).setDuration(110).start();
+        v.setAlpha(0.55f);
+        v.animate().alpha(1f).setStartDelay(60).setDuration(170).start();
     }
 
     public static void bounce(View v) {

@@ -45,6 +45,14 @@ public class SettingsScreen extends Screen {
         content.setPadding(dp(18), dp(6), dp(18), dp(28));
         root.addView(content);
 
+        content.addView(section("التحديثات"));
+        content.addView(pickRow("تحديث التطبيق",
+                prefs.updateCode() > 0 ? "إصدار " + prefs.updateName() + " متاح" : "تحقق من وجود إصدار جديد",
+                new Runnable() {
+                    @Override public void run() { act.push(new UpdateScreen(act)); }
+                }));
+        content.addView(Ui.space(c, 14));
+
         content.addView(section("المظهر"));
         content.addView(themePicker());
         content.addView(Ui.space(c, 14));

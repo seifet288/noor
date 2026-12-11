@@ -23,7 +23,7 @@ public class StoriesScreen extends Screen {
 
         LinearLayout bar = Ui.row(c);
         bar.setPadding(dp(14), dp(12), dp(14), dp(6));
-        android.widget.ImageView back = Ui.icon(c, R.drawable.ic_back, Palette.text, 22);
+        android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
         back.setPadding(dp(2), dp(2), dp(2), dp(2));
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.pop(); }
