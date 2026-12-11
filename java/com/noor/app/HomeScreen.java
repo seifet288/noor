@@ -21,6 +21,9 @@ public class HomeScreen extends Screen {
     private TextView nextName, nextTime;
     private double[] times;
     private int nextIdx = 0;
+    private long nextMillis = 0;
+    private boolean nextTomorrow = false;
+    private String nextTimeStr = "";
     private boolean running;
 
     public HomeScreen(MainActivity a) {
@@ -57,7 +60,11 @@ public class HomeScreen extends Screen {
         root.addView(buildHero(cal));
 
         LinearLayout content = Ui.col(c);
+        content.setClipChildren(false);
+        content.setClipToPadding(false);
         content.setPadding(dp(18), 0, dp(18), dp(28));
+        root.setClipChildren(false);
+        sv.setClipChildren(false);
         root.addView(content);
 
         content.addView(buildNextPrayerCard());
@@ -139,50 +146,84 @@ public class HomeScreen extends Screen {
         return hero;
     }
 
+    private long epochFor(Calendar day, double hours) {
+        Calendar d = (Calendar) day.clone();
+        d.set(Calendar.HOUR_OF_DAY, 0);
+        d.set(Calendar.MINUTE, 0);
+        d.set(Calendar.SECOND, 0);
+        d.set(Calendar.MILLISECOND, 0);
+        return d.getTimeInMillis() + Math.round(hours * 3600000.0);
+    }
+
+    /**
+     * Picks the next prayer and keeps name, time and countdown in one object so
+     * they can never disagree. After Isha the next prayer is tomorrow's Fajr.
+     */
     private void computeNext() {
         Calendar cal = nowCal();
         double now = nowHours(cal);
-        nextIdx = -1;
+        int idx = -1;
         double best = Double.MAX_VALUE;
         for (int i : PRAYER_IDX) {
             if (times[i] > now && times[i] - now < best) {
                 best = times[i] - now;
-                nextIdx = i;
+                idx = i;
             }
         }
-        if (nextIdx < 0) nextIdx = 0;
+        if (idx >= 0) {
+            nextIdx = idx;
+            nextTomorrow = false;
+            nextMillis = epochFor(cal, times[idx]);
+            nextTimeStr = PrayerCalculator.format(times[idx]);
+        } else {
+            Calendar tm = (Calendar) cal.clone();
+            tm.add(Calendar.DAY_OF_YEAR, 1);
+            double[] t = PrayerCalculator.computeFor(tm, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+            nextIdx = 0;
+            nextTomorrow = true;
+            nextMillis = epochFor(tm, t[0]);
+            nextTimeStr = PrayerCalculator.format(t[0]) + " · غدًا";
+        }
+        if (nextName != null) nextName.setText(PrayerCalculator.NAMES[nextIdx]);
+        if (nextTime != null) nextTime.setText(nextTimeStr);
     }
 
     private View buildNextPrayerCard() {
         computeNext();
         LinearLayout card = Ui.col(c);
         card.setBackground(Ui.bgStroke(Palette.surface, 24, Palette.stroke, 1, c));
-        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setPadding(dp(18), dp(18), dp(18), dp(18));
         card.setElevation(Ui.dpf(c, 8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(-46);
+        lp.topMargin = dp(-42);
         card.setLayoutParams(lp);
 
         LinearLayout row = Ui.row(c);
         LinearLayout col = Ui.col(c);
         TextView label = Ui.t(c, "الصلاة القادمة", 11.5f, Palette.textMuted, Fonts.ui(c));
         nextName = Ui.title(c, PrayerCalculator.NAMES[nextIdx], 21, Palette.text);
-        nextTime = Ui.t(c, PrayerCalculator.format(times[nextIdx]), 15, Palette.gold, Fonts.uiBold(c));
+        nextTime = Ui.t(c, nextTimeStr, 15, Palette.gold, Fonts.uiBold(c));
+        nextTime.setSingleLine(true);
         col.addView(label);
         col.addView(nextName);
         col.addView(nextTime);
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         FrameLayout ringBox = new FrameLayout(c);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(78), dp(78));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(96), dp(96));
+        rp.leftMargin = dp(10);
         ring = new RingView(c);
         ringBox.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout ringTexts = Ui.col(c);
         ringTexts.setGravity(Gravity.CENTER);
         TextView remain = Ui.t(c, "متبقي", 8.5f, Palette.textMuted, Fonts.ui(c));
         remain.setGravity(Gravity.CENTER);
-        countdownText = Ui.title(c, "--:--", 13.5f, Palette.text);
+        remain.setIncludeFontPadding(false);
+        countdownText = Ui.title(c, "--:--", 12.5f, Palette.text);
         countdownText.setGravity(Gravity.CENTER);
+        countdownText.setSingleLine(true);
+        countdownText.setIncludeFontPadding(false);
+        countdownText.setPadding(0, dp(3), 0, 0);
         ringTexts.addView(remain);
         ringTexts.addView(countdownText);
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -324,7 +365,7 @@ public class HomeScreen extends Screen {
         String text = a[1] - 1 < ayahs.length ? ayahs[a[1] - 1] : "";
         LinearLayout card = Ui.col(c);
         card.setBackground(Ui.bgStroke(Palette.surface, 20, Palette.stroke, 1, c));
-        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         LinearLayout head = Ui.row(c);
         android.widget.ImageView ic = Ui.icon(c, R.drawable.ic_star8, Palette.gold, 13);
@@ -367,7 +408,7 @@ public class HomeScreen extends Screen {
     private View buildSalawatCard() {
         LinearLayout card = Ui.col(c);
         card.setBackground(Ui.gradient3(Palette.goldSoft, Palette.surface, Palette.surface, 20, c));
-        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         LinearLayout head = Ui.row(c);
         head.addView(Ui.icon(c, R.drawable.ic_crescent_logo, Palette.goldDeep, 14));
@@ -448,29 +489,25 @@ public class HomeScreen extends Screen {
 
     private void updateCountdown() {
         if (countdownText == null) return;
-        Calendar cal = nowCal();
-        double now = nowHours(cal);
-        if (nextIdx < 0) return;
-        double target = times[nextIdx];
-        double diff = target - now;
-        if (diff < 0) {
-            computeNext();
-            target = times[nextIdx];
-            diff = target - now;
-            if (nextName != null) nextName.setText(PrayerCalculator.NAMES[nextIdx]);
-            if (nextTime != null) nextTime.setText(PrayerCalculator.format(times[nextIdx]));
-        }
-        if (diff < 0) diff += 24;
-        int totalSec = (int) Math.max(0, Math.round(diff * 3600));
-        int hh = totalSec / 3600, mm = (totalSec % 3600) / 60, ss = totalSec % 60;
-        countdownText.setText((hh > 0 ? Ui.two(hh) + ":" : "") + Ui.two(mm) + ":" + Ui.two(ss));
+        long nowMs = System.currentTimeMillis();
+        if (nextMillis == 0 || nextMillis - nowMs < 0) computeNext();
 
-        int prev = 0;
-        for (int i : PRAYER_IDX) if (times[i] <= now) prev = i;
-        double span = target - times[prev];
-        if (span <= 0) span = 1;
-        double passed = now - times[prev];
-        if (ring != null) ring.setProgress((float) (1.0 - Math.max(0, Math.min(1, passed / span))));
+        long diff = nextMillis - nowMs;
+        if (diff < 0) diff = 0;
+        long totalSec = diff / 1000;
+        long hh = totalSec / 3600, mm = (totalSec % 3600) / 60, ss = totalSec % 60;
+        countdownText.setText((hh > 0 ? Ui.two((int) hh) + ":" : "") + Ui.two((int) mm) + ":" + Ui.two((int) ss));
+
+        Calendar cal = nowCal();
+        double nowH = nowHours(cal);
+        double prevH = -1;
+        for (int i : PRAYER_IDX) if (times[i] <= nowH && times[i] > prevH) prevH = times[i];
+        long prevMs = prevH >= 0 ? epochFor(cal, prevH) : nextMillis - 6L * 3600000L;
+        long span = nextMillis - prevMs;
+        if (ring != null && span > 0) {
+            float p = (float) ((double) (nowMs - prevMs) / (double) span);
+            ring.setProgress(Math.max(0f, Math.min(1f, p)));
+        }
     }
 
     @Override public void onShow() {

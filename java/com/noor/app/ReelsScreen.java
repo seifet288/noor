@@ -88,7 +88,7 @@ public class ReelsScreen extends Screen implements TextureView.SurfaceTextureLis
 
         // bottom text
         textBox = Ui.col(c);
-        textBox.setPadding(dp(18), dp(14), dp(18), dp(20));
+        textBox.setPadding(dp(78), dp(14), dp(18), dp(20));
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bp.gravity = Gravity.BOTTOM;
         root.addView(textBox, bp);
