@@ -20,7 +20,21 @@ public class PrayerReceiver extends BroadcastReceiver {
         for (int i = 0; i < PrayerCalculator.NAMES.length; i++) {
             if (PrayerCalculator.NAMES[i].equals(name)) time = PrayerCalculator.format(times[i]);
         }
-        Notifications.showPrayer(context, name, time);
+        if (prefs.adhanMode() != 2) {
+            // full adhan on the alarm stream: audible in silent mode and in Do Not Disturb
+            Intent svc = new Intent(context, AdhanService.class);
+            svc.putExtra("name", name);
+            svc.putExtra("time", time);
+            svc.putExtra("res", prefs.adhanMode() == 1 ? R.raw.adhan_short : R.raw.adhan_full);
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 26) context.startForegroundService(svc);
+                else context.startService(svc);
+            } catch (Throwable t) {
+                Notifications.showPrayer(context, name, time);
+            }
+        } else {
+            Notifications.showPrayer(context, name, time);
+        }
         Notifications.scheduleAll(context);
     }
 }

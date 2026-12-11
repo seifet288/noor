@@ -104,7 +104,7 @@ public class Prefs {
     public boolean prayerOn(String name) { return gb("pOn_" + name, true); }
     public void setPrayerOn(String name, boolean v) { sb("pOn_" + name, v); }
 
-    public boolean salawatNotif() { return gb("salawatNotif", false); }
+    public boolean salawatNotif() { return gb("salawatNotif", true); }
     public void setSalawatNotif(boolean v) { sb("salawatNotif", v); }
     public int salawatPerDay() { return gi("salawatPerDay", 3); }
     public void setSalawatPerDay(int v) { si("salawatPerDay", v); }

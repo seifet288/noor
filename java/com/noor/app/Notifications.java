@@ -39,8 +39,13 @@ public class Notifications {
 
     public static String prayerChannelId(Prefs p) {
         int mode = p.adhanMode();
-        if (mode == 2) return "prayer_v2_silent";
-        return "prayer_v2_" + mode + "_" + p.adhanReciter();
+        if (mode == 2) return "prayer_v3_silent";
+        return "prayer_v3_" + mode + "_" + p.adhanReciter();
+    }
+
+    /** Silent channel the foreground adhan service posts its notification on. */
+    public static String adhanServiceChannelId(Prefs p) {
+        return "adhan_play_v1_" + p.adhanReciter();
     }
 
     public static String salawatChannelId(Prefs p) {
@@ -90,6 +95,9 @@ public class Notifications {
         if (nm == null) return;
         Prefs p = prefsOf(c);
 
+        boolean dnd = false;
+        try { dnd = nm.isNotificationPolicyAccessGranted(); } catch (Throwable ignored) { }
+
         String pid = prayerChannelId(p);
         Uri ps = prayerSound(c, p);
         NotificationChannel prayer = new NotificationChannel(pid, "أوقات الصلاة", NotificationManager.IMPORTANCE_HIGH);
@@ -100,7 +108,14 @@ public class Notifications {
             prayer.setSound(ps, alarmAttrs());
         }
         prayer.enableVibration(true);
+        try { prayer.setBypassDnd(dnd); } catch (Throwable ignored) { }
         nm.createNotificationChannel(prayer);
+
+        NotificationChannel play = new NotificationChannel(adhanServiceChannelId(p), "الأذان (تشغيل)", NotificationManager.IMPORTANCE_DEFAULT);
+        play.setDescription("إشعار الأذان أثناء تشغيله");
+        play.setSound(null, null);
+        play.enableVibration(false);
+        nm.createNotificationChannel(play);
 
         String sid = salawatChannelId(p);
         NotificationChannel salawat = new NotificationChannel(sid, "تذكير الصلاة على النبي", NotificationManager.IMPORTANCE_DEFAULT);
@@ -117,7 +132,8 @@ public class Notifications {
         for (NotificationChannel ch : all) {
             String id = ch.getId();
             boolean stale = (id.startsWith("prayer") && !id.equals(pid))
-                    || (id.startsWith("salawat") && !id.equals(sid));
+                    || (id.startsWith("salawat") && !id.equals(sid))
+                    || (id.startsWith("adhan_play") && !id.equals(adhanServiceChannelId(p)));
             if (stale) {
                 try { nm.deleteNotificationChannel(id); } catch (Exception ignored) { }
             }
@@ -140,6 +156,7 @@ public class Notifications {
                 ? new Notification.Builder(c, prayerChannelId(p))
                 : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_noor)
+                .setCategory(Notification.CATEGORY_ALARM)
                 .setContentTitle("حان الآن وقت صلاة " + name)
                 .setContentText(name + " — " + time)
                 .setContentIntent(contentIntent(c))
@@ -153,6 +170,29 @@ public class Notifications {
             b.setDefaults(Notification.DEFAULT_VIBRATE);
         }
         nm.notify(name.hashCode(), b.build());
+    }
+
+    /** Notification shown while the adhan plays (silent channel: the sound comes from the service). */
+    public static Notification buildAdhanNotification(Context c, String name, String time) {
+        ensureChannels(c);
+        Prefs p = prefsOf(c);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(c, adhanServiceChannelId(p))
+                : new Notification.Builder(c);
+        b.setSmallIcon(R.drawable.ic_stat_noor)
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setContentTitle("حان الآن وقت صلاة " + name)
+                .setContentText(name + " — " + time)
+                .setContentIntent(contentIntent(c))
+                .setOngoing(true)
+                .setShowWhen(false);
+        Intent stop = new Intent(c, AdhanService.class);
+        stop.setAction(AdhanService.ACTION_STOP);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        b.addAction(new Notification.Action.Builder(null, "إيقاف الأذان",
+                PendingIntent.getService(c, 8802, stop, flags)).build());
+        return b.build();
     }
 
     public static void showSalawat(Context c) {

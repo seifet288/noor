@@ -108,13 +108,13 @@ public class TasbihScreen extends Screen {
 
         FrameLayout disc = new FrameLayout(c);
         disc.setBackground(Ui.bgStroke(Palette.surface, 200, Palette.stroke, 1, c));
-        FrameLayout.LayoutParams dp2 = new FrameLayout.LayoutParams(dp(198), dp(198));
+        FrameLayout.LayoutParams dp2 = new FrameLayout.LayoutParams(dp(210), dp(210));
         dp2.gravity = Gravity.CENTER;
         circle.addView(disc, dp2);
 
         LinearLayout inner = Ui.col(c);
         inner.setGravity(Gravity.CENTER);
-        countView = Ui.t(c, String.valueOf(count), 64, Palette.text, Fonts.quranBold(c));
+        countView = Ui.t(c, String.valueOf(count), 58, Palette.text, Fonts.quranBold(c));
         countView.setGravity(Gravity.CENTER);
         TextView label = Ui.t(c, DHIKR[prefs.tasbihDhikr()], 17, Palette.gold, Fonts.quranBold(c));
         label.setGravity(Gravity.CENTER);
@@ -150,7 +150,7 @@ public class TasbihScreen extends Screen {
                 }
             }
         });
-        center.addView(circle, new LinearLayout.LayoutParams(dp(268), dp(268)));
+        center.addView(circle, new LinearLayout.LayoutParams(dp(240), dp(240)));
         root.addView(center);
 
         // target chips: 33 / 99 / open
