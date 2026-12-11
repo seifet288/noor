@@ -1,0 +1,484 @@
+package com.noor.app;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.Calendar;
+import java.util.TimeZone;
+
+public class HomeScreen extends Screen {
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private TextView countdownText;
+    private RingView ring;
+    private TextView nextName, nextTime;
+    private double[] times;
+    private int nextIdx = 0;
+    private boolean running;
+
+    public HomeScreen(MainActivity a) {
+        super(a);
+    }
+
+    @Override public int tab() { return 0; }
+
+    private Calendar nowCal() {
+        return Calendar.getInstance(TimeZone.getTimeZone(prefs.cityTz()));
+    }
+
+    private double nowHours(Calendar cal) {
+        return cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0 + cal.get(Calendar.SECOND) / 3600.0;
+    }
+
+    private static final int[] PRAYER_IDX = {0, 2, 3, 4, 5};
+
+    @Override
+    protected View onCreate() {
+        Calendar cal = nowCal();
+        times = PrayerCalculator.computeFor(cal, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+
+        LinearLayout root = Ui.col(c);
+        root.setBackgroundColor(Palette.bg);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        ScrollView sv = new ScrollView(c);
+        sv.setBackgroundColor(Palette.bg);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setClipToPadding(false);
+        sv.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        root.addView(buildHero(cal));
+
+        LinearLayout content = Ui.col(c);
+        content.setPadding(dp(18), 0, dp(18), dp(28));
+        root.addView(content);
+
+        content.addView(buildNextPrayerCard());
+        content.addView(Ui.space(c, 14));
+        content.addView(buildPrayerStrip());
+        content.addView(Ui.space(c, 22));
+        content.addView(sectionTitle("أقسام سريعة"));
+        content.addView(Ui.space(c, 12));
+        content.addView(buildShortcuts());
+        content.addView(Ui.space(c, 22));
+        content.addView(buildAyahCard());
+        content.addView(Ui.space(c, 16));
+        content.addView(buildSalawatCard());
+        content.addView(Ui.space(c, 16));
+        content.addView(buildAdhkarCard());
+        content.addView(Ui.space(c, 22));
+        content.addView(buildFooter());
+
+        startTicker();
+        return sv;
+    }
+
+    private View buildHero(Calendar cal) {
+        FrameLayout hero = new FrameLayout(c);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(238));
+        hero.setLayoutParams(hp);
+        View bg = new View(c);
+        bg.setBackgroundResource(R.drawable.hero_bg);
+        hero.addView(bg, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout inner = Ui.col(c);
+        inner.setPadding(dp(22), dp(22), dp(22), dp(58));
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hero.addView(inner, ip);
+
+        LinearLayout logoRow = Ui.row(c);
+        FrameLayout mark = new FrameLayout(c);
+        mark.setBackground(Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 14, c));
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        mark.setLayoutParams(mp);
+        android.widget.ImageView crest = Ui.icon(c, R.drawable.ic_crescent_logo, Palette.gold, 22);
+        FrameLayout.LayoutParams cp = new FrameLayout.LayoutParams(dp(22), dp(22));
+        cp.gravity = Gravity.CENTER;
+        mark.addView(crest, cp);
+        logoRow.addView(mark);
+
+        LinearLayout nameCol = Ui.col(c);
+        nameCol.setPadding(dp(10), 0, 0, 0);
+        TextView name = Ui.title(c, "نور", 21, 0xFFFBF7EC);
+        TextView latin = Ui.t(c, "N O O R", 9.5f, Palette.gold, Fonts.ui(c));
+        latin.setLetterSpacing(0.18f);
+        nameCol.addView(name);
+        nameCol.addView(latin);
+        logoRow.addView(nameCol);
+
+        LinearLayout.LayoutParams spacer = new LinearLayout.LayoutParams(0, 1, 1f);
+        logoRow.addView(new View(c), spacer);
+
+        TextView hijriBadge = Ui.t(c, HijriDate.fromGregorian(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
+                cal.get(Calendar.DAY_OF_MONTH)).format(), 11.5f, 0xFFF0E4C4, Fonts.ui(c));
+        hijriBadge.setBackground(Ui.bg(Ui.alpha(0xFFC9A227, 0.18f), 12, c));
+        hijriBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
+        logoRow.addView(hijriBadge);
+        inner.addView(logoRow);
+
+        inner.addView(Ui.space(c, 22));
+
+        int hour = cal.get(Calendar.HOUR_OF_DAY);
+        String greeting = hour < 12 ? "صباح النور" : (hour < 17 ? "طاب نهارك" : "مساء النور");
+        TextView greet = Ui.t(c, greeting, 13, Ui.alpha(0xFFFFFFFF, 0.72f), Fonts.ui(c));
+        inner.addView(greet);
+        TextView salaam = Ui.title(c, "السلام عليكم ورحمة الله", 19, 0xFFFBF7EC);
+        salaam.setPadding(0, dp(2), 0, 0);
+        inner.addView(salaam);
+        TextView greg = Ui.t(c, HijriDate.weekday(cal) + " " + HijriDate.gregorian(cal) + " · " + prefs.cityName(),
+                12, Ui.alpha(0xFFFFFFFF, 0.62f), Fonts.ui(c));
+        greg.setPadding(0, dp(6), 0, 0);
+        inner.addView(greg);
+        return hero;
+    }
+
+    private void computeNext() {
+        Calendar cal = nowCal();
+        double now = nowHours(cal);
+        nextIdx = -1;
+        double best = Double.MAX_VALUE;
+        for (int i : PRAYER_IDX) {
+            if (times[i] > now && times[i] - now < best) {
+                best = times[i] - now;
+                nextIdx = i;
+            }
+        }
+        if (nextIdx < 0) nextIdx = 0;
+    }
+
+    private View buildNextPrayerCard() {
+        computeNext();
+        LinearLayout card = Ui.col(c);
+        card.setBackground(Ui.bgStroke(Palette.surface, 24, Palette.stroke, 1, c));
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+        card.setElevation(Ui.dpf(c, 8));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(-46);
+        card.setLayoutParams(lp);
+
+        LinearLayout row = Ui.row(c);
+        LinearLayout col = Ui.col(c);
+        TextView label = Ui.t(c, "الصلاة القادمة", 11.5f, Palette.textMuted, Fonts.ui(c));
+        nextName = Ui.title(c, PrayerCalculator.NAMES[nextIdx], 21, Palette.text);
+        nextTime = Ui.t(c, PrayerCalculator.format(times[nextIdx]), 15, Palette.gold, Fonts.uiBold(c));
+        col.addView(label);
+        col.addView(nextName);
+        col.addView(nextTime);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        FrameLayout ringBox = new FrameLayout(c);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(78), dp(78));
+        ring = new RingView(c);
+        ringBox.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout ringTexts = Ui.col(c);
+        ringTexts.setGravity(Gravity.CENTER);
+        TextView remain = Ui.t(c, "متبقي", 8.5f, Palette.textMuted, Fonts.ui(c));
+        remain.setGravity(Gravity.CENTER);
+        countdownText = Ui.title(c, "--:--", 13.5f, Palette.text);
+        countdownText.setGravity(Gravity.CENTER);
+        ringTexts.addView(remain);
+        ringTexts.addView(countdownText);
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.gravity = Gravity.CENTER;
+        ringBox.addView(ringTexts, tlp);
+        row.addView(ringBox, rp);
+        card.addView(row);
+
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { act.push(new PrayerTimesScreen(act)); }
+        });
+        Ui.pressScale(card);
+        updateCountdown();
+        return card;
+    }
+
+    private View buildPrayerStrip() {
+        LinearLayout strip = Ui.row(c);
+        strip.setBackground(Ui.bgStroke(Palette.surface, 20, Palette.stroke, 1, c));
+        strip.setPadding(dp(6), dp(12), dp(6), dp(12));
+        for (int i = 0; i < PrayerCalculator.NAMES.length; i++) {
+            LinearLayout cell = Ui.col(c);
+            cell.setGravity(Gravity.CENTER);
+            boolean next = i == nextIdx;
+            if (next) {
+                cell.setBackground(Ui.bg(Palette.goldSoft, 14, c));
+            }
+            TextView n = Ui.t(c, PrayerCalculator.NAMES[i], 10.5f, next ? Palette.goldDeep : Palette.textMuted, Fonts.ui(c));
+            n.setGravity(Gravity.CENTER);
+            TextView t = Ui.t(c, PrayerCalculator.format24(times[i]), 12, next ? Palette.text : Palette.text, Fonts.uiBold(c));
+            t.setGravity(Gravity.CENTER);
+            cell.addView(n);
+            cell.addView(t);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cell.setPadding(0, dp(6), 0, dp(6));
+            strip.addView(cell, cp);
+        }
+        strip.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { act.push(new PrayerTimesScreen(act)); }
+        });
+        return strip;
+    }
+
+    private View sectionTitle(String s) {
+        LinearLayout row = Ui.row(c);
+        View bar = new View(c);
+        bar.setBackground(Ui.bg(Palette.gold, 2, c));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(3), dp(16));
+        bp.leftMargin = 0;
+        row.addView(bar, bp);
+        TextView t = Ui.title(c, s, 15, Palette.text);
+        t.setPadding(dp(8), 0, 0, 0);
+        row.addView(t);
+        return row;
+    }
+
+    private View shortcut(int icon, String title, String sub, final Runnable action) {
+        LinearLayout card = Ui.col(c);
+        card.setBackground(Ui.rippleDrawable(c, Ui.bgStroke(Palette.surface, 18, Palette.stroke, 1, c), Ui.alpha(Palette.gold, 0.12f)));
+        card.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout top = Ui.row(c);
+        FrameLayout circle = new FrameLayout(c);
+        circle.setBackground(Ui.bg(Palette.goldSoft, 12, c));
+        android.widget.ImageView iv = Ui.icon(c, icon, Palette.goldDeep, 18);
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(dp(18), dp(18));
+        ip.gravity = Gravity.CENTER;
+        circle.addView(iv, ip);
+        top.addView(circle, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        card.addView(top);
+        TextView t = Ui.title(c, title, 13.5f, Palette.text);
+        t.setPadding(0, dp(10), 0, 0);
+        card.addView(t);
+        TextView s = Ui.t(c, sub, 11, Palette.textMuted, Fonts.ui(c));
+        s.setPadding(0, dp(2), 0, 0);
+        card.addView(s);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { action.run(); }
+        });
+        Ui.pressScale(card);
+        return card;
+    }
+
+    private View buildShortcuts() {
+        LinearLayout grid = Ui.col(c);
+        LinearLayout r1 = Ui.row(c);
+        LinearLayout c1 = (LinearLayout) shortcut(R.drawable.ic_quran, "القرآن الكريم", "١١٤ سورة كاملة", new Runnable() {
+            @Override public void run() { act.setTab(1, true); }
+        });
+        LinearLayout c2 = (LinearLayout) shortcut(R.drawable.ic_clock, "مواقيت الصلاة", prefs.cityName(), new Runnable() {
+            @Override public void run() { act.push(new PrayerTimesScreen(act)); }
+        });
+        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        p1.leftMargin = dp(5);
+        p1.rightMargin = dp(5);
+        r1.addView(c1, p1);
+        LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        p2.leftMargin = dp(5);
+        p2.rightMargin = dp(5);
+        r1.addView(c2, p2);
+        grid.addView(r1);
+
+        LinearLayout r2 = Ui.row(c);
+        LinearLayout c3 = (LinearLayout) shortcut(R.drawable.ic_beads, "المسبحة", "سبّح وعُدّ", new Runnable() {
+            @Override public void run() { act.push(new TasbihScreen(act)); }
+        });
+        LinearLayout c4 = (LinearLayout) shortcut(R.drawable.ic_adhkar, "الأذكار", "أذكار اليوم", new Runnable() {
+            @Override public void run() { act.setTab(3, true); }
+        });
+        LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        p3.leftMargin = dp(5);
+        p3.rightMargin = dp(5);
+        p3.topMargin = dp(10);
+        r2.addView(c3, p3);
+        LinearLayout.LayoutParams p4 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        p4.leftMargin = dp(5);
+        p4.rightMargin = dp(5);
+        p4.topMargin = dp(10);
+        r2.addView(c4, p4);
+        grid.addView(r2);
+        return grid;
+    }
+
+    private int[] ayahOfDay() {
+        Calendar cal = nowCal();
+        int doy = cal.get(Calendar.DAY_OF_YEAR);
+        int total = 6236;
+        int idx = (int) (((long) doy * 173 + cal.get(Calendar.YEAR) * 7) % total);
+        int acc = 0;
+        for (QuranRepo.Surah s : App.I.quran.surahs) {
+            if (idx < acc + s.ayahCount) return new int[]{s.n, idx - acc + 1};
+            acc += s.ayahCount;
+        }
+        return new int[]{1, 1};
+    }
+
+    private View buildAyahCard() {
+        int[] a = ayahOfDay();
+        String[] ayahs = App.I.quran.ayahs(a[0]);
+        String text = a[1] - 1 < ayahs.length ? ayahs[a[1] - 1] : "";
+        LinearLayout card = Ui.col(c);
+        card.setBackground(Ui.bgStroke(Palette.surface, 20, Palette.stroke, 1, c));
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+
+        LinearLayout head = Ui.row(c);
+        android.widget.ImageView ic = Ui.icon(c, R.drawable.ic_star8, Palette.gold, 13);
+        head.addView(ic);
+        TextView label = Ui.t(c, "آية اليوم", 11.5f, Palette.goldDeep, Fonts.uiBold(c));
+        label.setPadding(dp(6), 0, 0, 0);
+        head.addView(label);
+        head.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        final String key = "ayah:" + a[0] + ":" + a[1];
+        final android.widget.ImageView fav = Ui.icon(c, prefs.isFav(key) ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark,
+                prefs.isFav(key) ? Palette.gold : Palette.textFaint, 18);
+        fav.setPadding(dp(4), dp(4), dp(4), dp(4));
+        fav.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                prefs.toggleFav(key);
+                boolean on = prefs.isFav(key);
+                fav.setImageResource(on ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark);
+                fav.setColorFilter(on ? Palette.gold : Palette.textFaint);
+                Ui.bounce(fav);
+                Ui.toast(c, on ? "أُضيفت إلى المفضلة" : "أُزيلت من المفضلة");
+            }
+        });
+        head.addView(fav);
+        card.addView(head);
+
+        TextView body = Ui.quran(c, text, 19, Palette.text);
+        body.setPadding(0, dp(12), 0, dp(10));
+        card.addView(body);
+
+        TextView src = Ui.t(c, "سورة " + App.I.quran.surah(a[0]).name + " — الآية " + a[1], 11, Palette.textMuted, Fonts.ui(c));
+        card.addView(src);
+
+        final int fs = a[0], fa = a[1];
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { act.push(new SurahScreen(act, fs, fa)); }
+        });
+        return card;
+    }
+
+    private View buildSalawatCard() {
+        LinearLayout card = Ui.col(c);
+        card.setBackground(Ui.gradient3(Palette.goldSoft, Palette.surface, Palette.surface, 20, c));
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
+
+        LinearLayout head = Ui.row(c);
+        head.addView(Ui.icon(c, R.drawable.ic_crescent_logo, Palette.goldDeep, 14));
+        TextView label = Ui.t(c, "الصلاة على النبي ﷺ", 12, Palette.goldDeep, Fonts.uiBold(c));
+        label.setPadding(dp(6), 0, 0, 0);
+        head.addView(label);
+        card.addView(head);
+
+        TextView body = Ui.quran(c,
+                "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ",
+                15.5f, Palette.text);
+        body.setPadding(0, dp(10), 0, dp(12));
+        card.addView(body);
+
+        LinearLayout row = Ui.row(c);
+        final TextView count = Ui.t(c, "صلّيت " + prefs.salawatCount() + " مرة", 12, Palette.textMuted, Fonts.ui(c));
+        row.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView btn = Ui.title(c, "صلِّ", 13, 0xFFFFFFFF);
+        btn.setBackground(Ui.ripple(c, Palette.primary, 14, Ui.alpha(0xFFFFFFFF, 0.2f)));
+        btn.setPadding(dp(22), dp(9), dp(22), dp(9));
+        btn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                prefs.setSalawatCount(prefs.salawatCount() + 1);
+                count.setText("صلّيت " + prefs.salawatCount() + " مرة");
+                Ui.bounce(v);
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            }
+        });
+        row.addView(btn);
+        card.addView(row);
+        return card;
+    }
+
+    private View buildAdhkarCard() {
+        LinearLayout card = Ui.row(c);
+        card.setBackground(Ui.rippleDrawable(c, Ui.bgStroke(Palette.surface, 20, Palette.stroke, 1, c), Ui.alpha(Palette.gold, 0.1f)));
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        FrameLayout circle = new FrameLayout(c);
+        circle.setBackground(Ui.bg(Palette.goldSoft, 14, c));
+        android.widget.ImageView iv = Ui.icon(c, R.drawable.ic_adhkar, Palette.goldDeep, 20);
+        FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(dp(20), dp(20));
+        ip.gravity = Gravity.CENTER;
+        circle.addView(iv, ip);
+        card.addView(circle, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+        LinearLayout texts = Ui.col(c);
+        texts.setPadding(dp(12), 0, 0, 0);
+        texts.addView(Ui.title(c, "أذكار الصباح والمساء", 14, Palette.text));
+        texts.addView(Ui.t(c, "من حصن المسلم — تابع تقدّمك", 11, Palette.textMuted, Fonts.ui(c)));
+        card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 16));
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { act.push(new AdhkarDetailScreen(act, "cat27")); }
+        });
+        Ui.pressScale(card);
+        return card;
+    }
+
+    private View buildFooter() {
+        LinearLayout box = Ui.col(c);
+        box.setGravity(Gravity.CENTER);
+        TextView t = Ui.t(c, "نص القرآن والتفسير: AlQuran Cloud · التلاوات: everyayah.com\nالأذكار: حصن المسلم · قصص الأنبياء: ابن كثير", 10, Palette.textFaint, Fonts.ui(c));
+        t.setGravity(Gravity.CENTER);
+        box.addView(t);
+        return box;
+    }
+
+    private void startTicker() {
+        running = true;
+        handler.post(new Runnable() {
+            @Override public void run() {
+                if (!running) return;
+                updateCountdown();
+                handler.postDelayed(this, 1000);
+            }
+        });
+    }
+
+    private void updateCountdown() {
+        if (countdownText == null) return;
+        Calendar cal = nowCal();
+        double now = nowHours(cal);
+        if (nextIdx < 0) return;
+        double target = times[nextIdx];
+        double diff = target - now;
+        if (diff < 0) {
+            computeNext();
+            target = times[nextIdx];
+            diff = target - now;
+            if (nextName != null) nextName.setText(PrayerCalculator.NAMES[nextIdx]);
+            if (nextTime != null) nextTime.setText(PrayerCalculator.format(times[nextIdx]));
+        }
+        if (diff < 0) diff += 24;
+        int totalSec = (int) Math.max(0, Math.round(diff * 3600));
+        int hh = totalSec / 3600, mm = (totalSec % 3600) / 60, ss = totalSec % 60;
+        countdownText.setText((hh > 0 ? Ui.two(hh) + ":" : "") + Ui.two(mm) + ":" + Ui.two(ss));
+
+        int prev = 0;
+        for (int i : PRAYER_IDX) if (times[i] <= now) prev = i;
+        double span = target - times[prev];
+        if (span <= 0) span = 1;
+        double passed = now - times[prev];
+        if (ring != null) ring.setProgress((float) (1.0 - Math.max(0, Math.min(1, passed / span))));
+    }
+
+    @Override public void onShow() {
+        if (!running) startTicker();
+    }
+
+    @Override public void onHide() {
+        running = false;
+        handler.removeCallbacksAndMessages(null);
+    }
+}

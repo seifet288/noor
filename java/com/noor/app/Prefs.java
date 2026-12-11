@@ -1,0 +1,120 @@
+package com.noor.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
+
+import java.util.HashSet;
+import java.util.Set;
+
+public class Prefs {
+    private final SharedPreferences sp;
+
+    public Prefs(Context c) {
+        sp = c.getSharedPreferences("noor", Context.MODE_PRIVATE);
+    }
+
+    private int gi(String k, int d) { return sp.getInt(k, d); }
+    private void si(String k, int v) { sp.edit().putInt(k, v).apply(); }
+    private boolean gb(String k, boolean d) { return sp.getBoolean(k, d); }
+    private void sb(String k, boolean v) { sp.edit().putBoolean(k, v).apply(); }
+    private String gs(String k, String d) { return sp.getString(k, d); }
+    private void ss(String k, String v) { sp.edit().putString(k, v).apply(); }
+
+    public boolean isDarkMode(android.content.Context c) {
+        int m = themeMode();
+        if (m == 1) return false;
+        if (m == 2) return true;
+        int ui = c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return ui == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    public int themeMode() { return gi("theme", 0); }
+    public void setThemeMode(int m) { si("theme", m); }
+
+    public int method() { return gi("method", 2); }
+    public void setMethod(int m) { si("method", m); }
+
+    public int reciter() { return gi("reciter", 2); }
+    public void setReciter(int r) { si("reciter", r); }
+
+    public String cityName() { return gs("cityName", "الجيزة"); }
+    public float cityLat() { return sp.getFloat("cityLat", 30.0094f); }
+    public float cityLon() { return sp.getFloat("cityLon", 31.2086f); }
+    public String cityTz() { return gs("cityTz", "Africa/Cairo"); }
+    public boolean useGps() { return gb("useGps", false); }
+
+    public void setCity(String name, double lat, double lon, String tz) {
+        sp.edit().putString("cityName", name).putFloat("cityLat", (float) lat)
+                .putFloat("cityLon", (float) lon).putString("cityTz", tz).putBoolean("useGps", false).apply();
+    }
+
+    public void setGps(double lat, double lon, String name) {
+        sp.edit().putFloat("cityLat", (float) lat).putFloat("cityLon", (float) lon)
+                .putString("cityName", name).putBoolean("useGps", true).apply();
+    }
+
+    public int lastSurah() { return gi("lastSurah", 1); }
+    public int lastAyah() { return gi("lastAyah", 1); }
+    public void setLastRead(int s, int a) {
+        sp.edit().putInt("lastSurah", s).putInt("lastAyah", a)
+                .putLong("lastReadAt", System.currentTimeMillis()).apply();
+    }
+    public long lastReadAt() { return sp.getLong("lastReadAt", 0); }
+
+    public int tasbihCount() { return gi("tasbihCount", 0); }
+    public void setTasbihCount(int v) { si("tasbihCount", v); }
+    public int tasbihTotal() { return gi("tasbihTotal", 0); }
+    public void setTasbihTotal(int v) { si("tasbihTotal", v); }
+    public int tasbihDhikr() { return gi("tasbihDhikr", 0); }
+    public void setTasbihDhikr(int v) { si("tasbihDhikr", v); }
+    public String tasbihDay() { return gs("tasbihDay", ""); }
+    public void setTasbihDay(String d) { ss("tasbihDay", d); }
+    public int tasbihToday() { return gi("tasbihToday", 0); }
+    public void setTasbihToday(int v) { si("tasbihToday", v); }
+
+    public int salawatCount() { return gi("salawat", 0); }
+    public void setSalawatCount(int v) { si("salawat", v); }
+
+    public Set<String> favorites() {
+        return new HashSet<>(sp.getStringSet("favs", new HashSet<String>()));
+    }
+
+    public boolean isFav(String key) { return favorites().contains(key); }
+
+    public boolean inSet(String name, String key) {
+        return sp.getStringSet(name, new HashSet<String>()).contains(key);
+    }
+
+    public void toggleSet(String name, String key) {
+        Set<String> s = new HashSet<>(sp.getStringSet(name, new HashSet<String>()));
+        if (!s.remove(key)) s.add(key);
+        sp.edit().putStringSet(name, s).apply();
+    }
+
+    public void toggleFav(String key) {
+        Set<String> f = favorites();
+        if (!f.remove(key)) f.add(key);
+        sp.edit().putStringSet("favs", f).apply();
+    }
+
+    public boolean prayerNotif() { return gb("prayerNotif", false); }
+    public void setPrayerNotif(boolean v) { sb("prayerNotif", v); }
+
+    public boolean prayerOn(String name) { return gb("pOn_" + name, true); }
+    public void setPrayerOn(String name, boolean v) { sb("pOn_" + name, v); }
+
+    public boolean salawatNotif() { return gb("salawatNotif", false); }
+    public void setSalawatNotif(boolean v) { sb("salawatNotif", v); }
+    public int salawatPerDay() { return gi("salawatPerDay", 3); }
+    public void setSalawatPerDay(int v) { si("salawatPerDay", v); }
+
+    public String adhkarProgress(String cat) { return gs("adh_" + cat, ""); }
+    public void setAdhkarProgress(String cat, String v) { ss("adh_" + cat, v); }
+
+    public boolean vibration() { return gb("vibration", true); }
+    public void setVibration(boolean v) { sb("vibration", v); }
+
+    public int speedIdx() { return gi("speedIdx", 1); }
+    public void setSpeedIdx(int v) { si("speedIdx", v); }
+}

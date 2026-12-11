@@ -1,0 +1,5 @@
+out/
+gen/
+*.iml
+.gradle/
+local.properties

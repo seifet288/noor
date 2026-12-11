@@ -1,0 +1,234 @@
+package com.noor.app;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class MainActivity extends Activity {
+
+    private FrameLayout host;
+    private LinearLayout navBar;
+    private final List<Screen> stack = new ArrayList<>();
+    private int currentTab = 0;
+    private TextView[] navLabels;
+    private ImageView[] navIcons;
+    private View[] navDots;
+
+    private static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_quran, R.drawable.ic_reels, R.drawable.ic_adhkar, R.drawable.ic_more};
+    private static final String[] TAB_NAMES = {"الرئيسية", "القرآن", "الريلز", "الأذكار", "المزيد"};
+
+    @Override
+    protected void onCreate(Bundle b) {
+        Palette.apply(App.I.prefs.isDarkMode(this));
+        super.onCreate(b);
+        getWindow().setStatusBarColor(Palette.primaryDeep);
+        getWindow().setNavigationBarColor(Palette.navBg);
+        if (Build.VERSION.SDK_INT >= 23) {
+            View dv = getWindow().getDecorView();
+            dv.setSystemUiVisibility(0);
+        }
+        getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Palette.bg);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        host = new FrameLayout(this);
+        root.addView(host, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        navBar = buildNav();
+        root.addView(navBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 62)));
+
+        setContentView(root);
+
+        Intent intent = getIntent();
+        int startTab = intent != null ? intent.getIntExtra("tab", 0) : 0;
+        setTab(startTab, false);
+        Notifications.ensureChannels(this);
+        Notifications.scheduleAll(this);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4301);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 4201) {
+            boolean granted = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            LocationHelper.onPermissionResult(granted);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent != null) {
+            int t = intent.getIntExtra("tab", 0);
+            setTab(t, false);
+        }
+    }
+
+    private LinearLayout buildNav() {
+        LinearLayout nav = new LinearLayout(this);
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setBackgroundColor(Palette.navBg);
+        nav.setElevation(Ui.dpf(this, 12));
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 4));
+        navLabels = new TextView[TAB_NAMES.length];
+        navIcons = new ImageView[TAB_NAMES.length];
+        navDots = new View[TAB_NAMES.length];
+        for (int i = 0; i < TAB_NAMES.length; i++) {
+            final int idx = i;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            item.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            item.setClickable(true);
+            item.setBackground(Ui.rippleDrawable(this, null, Ui.alpha(Palette.gold, 0.18f)));
+
+            ImageView ic = Ui.icon(this, TAB_ICONS[i], Palette.textMuted, 23);
+            item.addView(ic);
+            TextView label = Ui.t(this, TAB_NAMES[i], 10.5f, Palette.textMuted, Fonts.ui(this));
+            label.setPadding(0, Ui.dp(this, 3), 0, 0);
+            item.addView(label);
+
+            View dot = new View(this);
+            LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(Ui.dp(this, 4), Ui.dp(this, 4));
+            dp.topMargin = Ui.dp(this, 3);
+            dot.setLayoutParams(dp);
+            dot.setBackground(Ui.bg(Palette.gold, 4, this));
+            dot.setAlpha(0f);
+            item.addView(dot);
+
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { setTab(idx, true); }
+            });
+            nav.addView(item);
+            navLabels[i] = label;
+            navIcons[i] = ic;
+            navDots[i] = dot;
+        }
+        return nav;
+    }
+
+    public void setTab(int index, boolean animate) {
+        if (!stack.isEmpty()) stack.get(stack.size() - 1).onHide();
+        if (index < 0 || index >= TAB_NAMES.length) index = 0;
+        currentTab = index;
+        Screen s;
+        switch (index) {
+            case 1: s = new QuranScreen(this); break;
+            case 2: s = new ReelsScreen(this); break;
+            case 3: s = new AdhkarScreen(this); break;
+            case 4: s = new MoreScreen(this); break;
+            default: s = new HomeScreen(this);
+        }
+        stack.clear();
+        stack.add(s);
+        show(s, animate);
+        updateNav();
+    }
+
+    public void push(Screen s) {
+        if (!stack.isEmpty()) stack.get(stack.size() - 1).onHide();
+        stack.add(s);
+        show(s, true);
+        updateNav();
+    }
+
+    public void pop() {
+        if (stack.size() <= 1) return;
+        Screen old = stack.remove(stack.size() - 1);
+        old.onHide();
+        View oldView = old.view();
+        if (oldView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) oldView.getParent()).removeView(oldView);
+        }
+        Screen now = stack.get(stack.size() - 1);
+        View v = now.view();
+        v.animate().alpha(1f).translationX(0f).setDuration(220).start();
+        now.onShow();
+        updateNav();
+    }
+
+    private void show(final Screen s, boolean animate) {
+        View v = s.view();
+        if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
+        host.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (animate) {
+            v.setAlpha(0f);
+            v.setTranslationX(Ui.dpf(this, -34));
+            v.animate().alpha(1f).translationX(0f).setDuration(280).start();
+        }
+        for (int i = host.getChildCount() - 1; i >= 0; i--) {
+            View child = host.getChildAt(i);
+            if (child != v) {
+                final View gone = child;
+                gone.animate().alpha(0f).setDuration(160).withEndAction(new Runnable() {
+                    @Override public void run() {
+                        if (gone.getParent() instanceof ViewGroup) ((ViewGroup) gone.getParent()).removeView(gone);
+                    }
+                }).start();
+            }
+        }
+        s.onShow();
+    }
+
+    private void updateNav() {
+        int tab = stack.isEmpty() ? 0 : stack.get(stack.size() - 1).tab();
+        boolean reels = tab == 2;
+        navBar.setVisibility(reels ? View.GONE : View.VISIBLE);
+        for (int i = 0; i < TAB_NAMES.length; i++) {
+            boolean on = i == (tab < 0 ? currentTab : tab);
+            navIcons[i].setColorFilter(on ? Palette.gold : Palette.textMuted);
+            navLabels[i].setTextColor(on ? Palette.gold : Palette.textMuted);
+            navLabels[i].setTypeface(on ? Fonts.uiBold(this) : Fonts.ui(this));
+            navDots[i].setAlpha(on ? 1f : 0f);
+        }
+    }
+
+    public void refreshTheme() {
+        recreate();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (stack.size() > 1) pop();
+        else if (currentTab != 0) setTab(0, true);
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!stack.isEmpty()) stack.get(stack.size() - 1).onShow();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (!stack.isEmpty()) stack.get(stack.size() - 1).onHide();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        App.I.audio.release();
+    }
+}
