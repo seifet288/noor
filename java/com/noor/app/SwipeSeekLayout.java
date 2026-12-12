@@ -21,9 +21,6 @@ public class SwipeSeekLayout extends LinearLayout {
         void onSwipeCancel();
     }
 
-    /** A full-width swipe covers this much audio; small moves stay small. */
-    private int maxMs = 120000;
-
     private final int slop;
     private float downX;
     private float downY;
@@ -105,12 +102,7 @@ public class SwipeSeekLayout extends LinearLayout {
 
     /** Swiping the way the progress bar fills: leftwards in Arabic, rightwards in English. */
     private int delta(float x) {
-        int w = Math.max(1, getWidth());
-        float f = (x - downX) / w;
-        if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) f = -f;
-        int ms = (int) (f * maxMs);
-        if (ms > maxMs) ms = maxMs;
-        if (ms < -maxMs) ms = -maxMs;
-        return ms;
+        return SwipeSeek.deltaMs(x - downX, getWidth(),
+                getLayoutDirection() == LAYOUT_DIRECTION_RTL);
     }
 }

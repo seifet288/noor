@@ -126,6 +126,11 @@ public class Prefs {
     }
 
     /** Keep playing the next surah when one ends. */
+    /** 0 = off, 1 = repeat the ayah, 2 = repeat the surah. */
+    public int repeatMode() { return gi("repeatMode", 0); }
+
+    public void setRepeatMode(int v) { si("repeatMode", v); }
+
     public boolean autoNextSurah() { return gb("autoNextSurah", true); }
 
     public void setAutoNextSurah(boolean v) { sb("autoNextSurah", v); }

@@ -34,6 +34,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     /** The swipe-to-jump player card and the "where you would land" hint it shows. */
     private SwipeSeekLayout swipeCard;
     private TextView dragHint;
+    /** The repeat button that sits where the speed badge used to be. */
+    private android.widget.ImageView repeatBtn;
     private int hiPos = -1;
     private int pendingHi = -1;
     private long lastUserScrollAt;
@@ -490,6 +492,23 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         texts.addView(sub);
         top.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        // repeat, in the corner the speed badge used to take: off -> repeat surah -> repeat ayah
+        repeatBtn = Ui.icon(c, repeatIcon(prefs.repeatMode()), 0xFFFBF7EC, 20);
+        repeatBtn.setBackground(Ui.rippleDrawable(c,
+                Ui.bg(Ui.alpha(0xFFFFFFFF, 0.14f), 20, c), Ui.alpha(0xFFFFFFFF, 0.26f)));
+        repeatBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        Ui.tapTarget(repeatBtn);
+        repeatBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                int mode = PlaybackFlow.cycle(prefs.repeatMode());
+                prefs.setRepeatMode(mode);
+                App.I.audio.setRepeatMode(mode);
+                repeatBtn.setImageResource(repeatIcon(mode));
+                Ui.toast(c, PlaybackFlow.label(mode));
+            }
+        });
+        top.addView(repeatBtn, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
         card.addView(top);
 
         // controls: -10s, previous ayah, play/pause, next ayah, +10s
@@ -598,9 +617,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     /** While a swipe is in progress: how far it moves and the time it would land on. */
     private void showDragHint(int deltaMs) {
         if (dragHint == null) return;
-        int dur = App.I.audio.duration();
-        int target = Math.max(0, App.I.audio.position() + deltaMs);
-        if (dur > 0 && target > dur) target = dur;
+        int target = SwipeSeek.targetMs(App.I.audio.position(), deltaMs, App.I.audio.duration());
         String sign = deltaMs >= 0 ? "+" : "−";
         dragHint.setText(sign + QuranAudio.clock(Math.abs(deltaMs)) + "   ·   " + QuranAudio.clock(target));
         dragHint.setVisibility(View.VISIBLE);
@@ -632,8 +649,15 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         h.post(playerTick);
     }
 
+    private int repeatIcon(int mode) {
+        if (mode == PlaybackFlow.REPEAT_SURAH) return R.drawable.ic_repeat_surah;
+        if (mode == PlaybackFlow.REPEAT_AYAH) return R.drawable.ic_repeat_ayah;
+        return R.drawable.ic_repeat_off;
+    }
+
     private void startPlay(int ayah) {
         App.I.audio.setReciter(prefs.reciter());
+        App.I.audio.setRepeatMode(prefs.repeatMode());
         audioBar.setVisibility(View.VISIBLE);
         audioLabel.setText("سورة " + App.I.quran.surah(surah).name);
         App.I.audio.play(surah, ayah);

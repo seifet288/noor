@@ -57,6 +57,8 @@ public class QuranAudio {
     private Listener listener;
     private int surah = 1, ayah = 1;
     private int reciterIdx = 2;
+    /** PlaybackFlow.REPEAT_OFF / REPEAT_AYAH / REPEAT_SURAH. */
+    private int repeatMode = 0;
     private boolean playing;
     /** True while the timing table (and the stream address) is being fetched. */
     private boolean preparing;
@@ -82,6 +84,10 @@ public class QuranAudio {
     public void setListener(Listener l) { listener = l; }
 
     public void setReciter(int idx) { reciterIdx = idx; }
+
+    public int repeatMode() { return repeatMode; }
+
+    public void setRepeatMode(int mode) { repeatMode = mode; }
 
     public int reciter() { return reciterIdx; }
 
@@ -204,6 +210,15 @@ public class QuranAudio {
                     playing = false;
                     h.removeCallbacks(tick);
                     if (listener != null) listener.onPlayingChanged(false);
+                    // Repeat, move on, or stop: the rule lives in PlaybackFlow so the tests can
+                    // drive every branch.
+                    boolean autoNext = true;
+                    try { autoNext = App.I.prefs.autoNextSurah(); } catch (Throwable ignored) { }
+                    PlaybackFlow.Step step = PlaybackFlow.onFinished(repeatMode, surah, ayah, autoNext, 114);
+                    if (!step.stop) {
+                        play(step.surah, step.ayah);
+                        return;
+                    }
                     try { QuranService.hide(App.I); } catch (Exception ignored) { }
                 }
             });
