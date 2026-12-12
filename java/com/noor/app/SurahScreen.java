@@ -492,11 +492,17 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         texts.addView(sub);
         top.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // repeat, in the corner the speed badge used to take: off -> repeat surah -> repeat ayah
+        card.addView(top);
+
+        // controls: repeat, previous ayah, play/pause, next ayah. Jumping through the surah is
+        // done by swiping the card or dragging the bar; the ±10s buttons are gone.
+        LinearLayout ctrl = Ui.row(c);
+        ctrl.setGravity(Gravity.CENTER);
+        ctrl.setPadding(0, dp(8), 0, dp(2));
         repeatBtn = Ui.icon(c, repeatIcon(prefs.repeatMode()), 0xFFFBF7EC, 20);
         repeatBtn.setBackground(Ui.rippleDrawable(c,
                 Ui.bg(Ui.alpha(0xFFFFFFFF, 0.14f), 20, c), Ui.alpha(0xFFFFFFFF, 0.26f)));
-        repeatBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        repeatBtn.setPadding(dp(9), dp(9), dp(9), dp(9));
         Ui.tapTarget(repeatBtn);
         repeatBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -507,17 +513,10 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 Ui.toast(c, PlaybackFlow.label(mode));
             }
         });
-        top.addView(repeatBtn, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        card.addView(top);
-
-        // controls: -10s, previous ayah, play/pause, next ayah, +10s
-        LinearLayout ctrl = Ui.row(c);
-        ctrl.setGravity(Gravity.CENTER);
-        ctrl.setPadding(0, dp(8), 0, dp(2));
-        ctrl.addView(ctrlButton("−١٠", R.drawable.ic_back, new Runnable() {
-            @Override public void run() { App.I.audio.skip(-10000); }
-        }));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        rlp.leftMargin = dp(10);
+        rlp.rightMargin = dp(10);
+        ctrl.addView(repeatBtn, rlp);
         ctrl.addView(ctrlButton("", R.drawable.ic_med_prev, new Runnable() {
             @Override public void run() { App.I.audio.prevAyah(); }
         }));
@@ -534,9 +533,6 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         ctrl.addView(playIcon, plp);
         ctrl.addView(ctrlButton("", R.drawable.ic_med_next, new Runnable() {
             @Override public void run() { App.I.audio.nextAyah(); }
-        }));
-        ctrl.addView(ctrlButton("+١٠", R.drawable.ic_med_next, new Runnable() {
-            @Override public void run() { App.I.audio.skip(10000); }
         }));
         card.addView(ctrl);
 
