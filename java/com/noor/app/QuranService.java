@@ -14,7 +14,6 @@ import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.IBinder;
-import android.widget.RemoteViews;
 
 /**
  * Foreground media service for the Quran recitation: a MediaSession plus a MediaStyle
@@ -37,9 +36,6 @@ public class QuranService extends Service {
 
     private MediaSession session;
     private boolean foreground;
-
-    /** What the last posted notification showed, so an icon change can be faded in. */
-    private Boolean lastPlayingShown;
 
     /** One tick a second while it plays, so the elapsed time and the bar keep moving. */
     private final android.os.Handler tick = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -141,13 +137,8 @@ public class QuranService extends Service {
                         posMs, a.isPlaying() ? 1f : 0f, android.os.SystemClock.elapsedRealtime())
                 .build());
 
-        // The system draws this card in its own process, so a keyframe animation is not possible
-        // inside it; a play/pause change is faded in with a second post 110ms later instead.
-        boolean iconChanged = lastPlayingShown != null && lastPlayingShown != a.isPlaying();
-        lastPlayingShown = a.isPlaying();
-
         Notification n = buildNotification(surahName, reciter, meta, elapsedTxt, totalTxt,
-                barMax, barProgress, a.isPlaying(), iconChanged ? 0f : 1f);
+                barMax, barProgress, a.isPlaying());
 
         if (a.isPlaying()) {
             startForeground(NOTIF_ID, n);
@@ -162,56 +153,38 @@ public class QuranService extends Service {
 
         tick.removeCallbacks(ticker);
         if (a.isPlaying()) tick.postDelayed(ticker, 1000L);
-        if (iconChanged) tick.postDelayed(new Runnable() {
-            @Override public void run() { refresh(); }
-        }, 110L);
     }
 
     /**
-     * The player card: cover, surah, reciter, ayah, the elapsed/total pair beside the progress
-     * bar, and three round controls. Custom views because the system's media layout has no
-     * place for the two time labels.
+     * A real MediaStyle player: the system draws it, so the lock screen, the media controls and
+     * the close button behave like any music app. The elapsed/total pair rides in the subtext
+     * and is refreshed once a second by the ticker.
      */
     private Notification buildNotification(String title, String sub, String meta,
                                            String elapsedTxt, String totalTxt,
-                                           int barMax, int barProgress, boolean playing,
-                                           float iconAlpha) {
+                                           int barMax, int barProgress, boolean playing) {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_crescent_logo)
                 .setContentTitle(title)
                 .setContentText(sub)
-                .setSubText(meta)
+                .setSubText(elapsedTxt + " / " + totalTxt + " · " + meta)
                 .setContentIntent(openIntent())
                 .setDeleteIntent(action(ACTION_HIDE))
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce(true)
                 .setOngoing(playing)
                 .setShowWhen(false)
-                .setColor(0xFFC9A227);
-
-        RemoteViews big = new RemoteViews(getPackageName(), R.layout.notif_player);
-        big.setTextViewText(R.id.p_title, title);
-        big.setTextViewText(R.id.p_sub, sub);
-        big.setTextViewText(R.id.p_meta, meta);
-        big.setTextViewText(R.id.p_elapsed, elapsedTxt);
-        big.setTextViewText(R.id.p_total, totalTxt);
-        big.setProgressBar(R.id.p_bar, Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false);
-        big.setImageViewResource(R.id.p_toggle_icon, playing ? R.drawable.ic_np_pause : R.drawable.ic_np_play);
-        big.setFloat(R.id.p_toggle_icon, "setAlpha", iconAlpha);
-        big.setOnClickPendingIntent(R.id.p_prev, action(ACTION_PREV));
-        big.setOnClickPendingIntent(R.id.p_toggle, action(ACTION_TOGGLE));
-        big.setOnClickPendingIntent(R.id.p_next, action(ACTION_NEXT));
-
-        RemoteViews small = new RemoteViews(getPackageName(), R.layout.notif_player_compact);
-        small.setTextViewText(R.id.c_title, title);
-        small.setTextViewText(R.id.c_sub, elapsedTxt + " / " + totalTxt + " · " + meta);
-        small.setImageViewResource(R.id.c_toggle_icon, playing ? R.drawable.ic_np_pause : R.drawable.ic_np_play);
-        small.setFloat(R.id.c_toggle_icon, "setAlpha", iconAlpha);
-        small.setOnClickPendingIntent(R.id.c_toggle, action(ACTION_TOGGLE));
-
-        b.setCustomContentView(small);
-        b.setCustomBigContentView(big);
+                .setColor(0xFFC9A227)
+                .setLargeIcon(art())
+                .setProgress(Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false)
+                .addAction(R.drawable.ic_med_prev, "السابقة", action(ACTION_PREV))
+                .addAction(playing ? R.drawable.ic_med_pause : R.drawable.ic_med_play,
+                        playing ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
+                .addAction(R.drawable.ic_med_next, "التالية", action(ACTION_NEXT))
+                .setStyle(new Notification.MediaStyle()
+                        .setMediaSession(session.getSessionToken())
+                        .setShowActionsInCompactView(0, 1, 2));
         return b.build();
     }
 
