@@ -28,6 +28,7 @@ public class QuranService extends Service {
     public static final String ACTION_NEXT = "com.noor.app.QURAN_NEXT";
     public static final String ACTION_PREV = "com.noor.app.QURAN_PREV";
     public static final String ACTION_STOP = "com.noor.app.QURAN_STOP";
+    public static final String ACTION_FAV = "com.noor.app.QURAN_FAV";
 
     private static final String CHANNEL = "quran_playback";
     private static final int NOTIF_ID = 4203;
@@ -78,7 +79,12 @@ public class QuranService extends Service {
             teardown();
             return START_NOT_STICKY;
         }
-        if (ACTION_TOGGLE.equals(action)) {
+        if (ACTION_FAV.equals(action)) {
+            try {
+                int cur = App.I.audio.surah();
+                if (cur > 0) App.I.prefs.toggleFav("surah:" + cur);
+            } catch (Throwable ignored) { }
+        } else if (ACTION_TOGGLE.equals(action)) {
             App.I.audio.toggle();
         } else if (ACTION_NEXT.equals(action)) {
             App.I.audio.nextAyah();
@@ -137,7 +143,7 @@ public class QuranService extends Service {
                         posMs, a.isPlaying() ? 1f : 0f, android.os.SystemClock.elapsedRealtime())
                 .build());
 
-        Notification n = buildNotification(surahName, reciter, meta, elapsedTxt, totalTxt,
+        Notification n = buildNotification(s, surahName, reciter, meta, elapsedTxt, totalTxt,
                 barMax, barProgress, a.isPlaying());
 
         if (a.isPlaying()) {
@@ -160,9 +166,10 @@ public class QuranService extends Service {
      * the close button behave like any music app. The elapsed/total pair rides in the subtext
      * and is refreshed once a second by the ticker.
      */
-    private Notification buildNotification(String title, String sub, String meta,
+    private Notification buildNotification(int surah, String title, String sub, String meta,
                                            String elapsedTxt, String totalTxt,
                                            int barMax, int barProgress, boolean playing) {
+        boolean fav = App.I != null && App.I.prefs.isFav("surah:" + surah);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_crescent_logo)
@@ -175,13 +182,19 @@ public class QuranService extends Service {
                 .setOnlyAlertOnce(true)
                 .setOngoing(playing)
                 .setShowWhen(false)
-                .setColor(0xFFC9A227)
+                .setColor(0xFF0C271F)
+                .setColorized(true)
                 .setLargeIcon(art())
                 .setProgress(Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false)
-                .addAction(R.drawable.ic_med_prev, "السابقة", action(ACTION_PREV))
-                .addAction(playing ? R.drawable.ic_med_pause : R.drawable.ic_med_play,
+                // Spotify's order, in NOOR colours: the first three are the ones the compact
+                // card shows, the heart and the close come after them.
+                .addAction(R.drawable.ic_med_prev_gold, "السابقة", action(ACTION_PREV))
+                .addAction(playing ? R.drawable.ic_med_pause_gold : R.drawable.ic_med_play_gold,
                         playing ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
-                .addAction(R.drawable.ic_med_next, "التالية", action(ACTION_NEXT))
+                .addAction(R.drawable.ic_med_next_gold, "التالية", action(ACTION_NEXT))
+                .addAction(fav ? R.drawable.ic_heart_fill_gold : R.drawable.ic_heart_gold,
+                        fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة", action(ACTION_FAV))
+                .addAction(R.drawable.ic_close_gold, "إغلاق", action(ACTION_STOP))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
                         .setShowActionsInCompactView(0, 1, 2));
