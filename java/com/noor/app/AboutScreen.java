@@ -12,6 +12,26 @@ public class AboutScreen extends Screen {
         super(a);
     }
 
+    /** What the published data file says, and when we last read it. */
+    private String dataLine() {
+        long at = prefs.remoteDataAt();
+        StringBuilder b = new StringBuilder();
+        if (at > 0L) {
+            java.util.Calendar g = java.util.Calendar.getInstance();
+            g.setTimeInMillis(at);
+            b.append("آخر تحديث للبيانات: ").append(HijriDate.gregorian(g));
+            b.append(" · الساعة ").append(TimeFmt.clock(at)).append("\n");
+        } else {
+            b.append("لسه مفيش تحديث بيانات — التطبيق بيستخدم تقويم الجهاز.\n");
+        }
+        if (RemoteData.current.hasMonths()) {
+            b.append("فيه تصحيحات شهور مطبّقة من الملف (ملف بتاريخ ")
+                    .append(RemoteData.current.updatedLabel()).append(").\n");
+        }
+        b.append("التطبيق بيقرأ ملف بيانات صغير كل ٢٤ ساعة. لو فيه تصحيح لطول شهر (٢٩ أو ٣٠ يوم) بيكسب على تقويم الجهاز، فمش محتاج نسخة جديدة عشان رمضان يبقى ٣٠ يوم.");
+        return b.toString();
+    }
+
     @Override
     protected View onCreate() {
         LinearLayout root = Ui.col(c);
@@ -54,7 +74,9 @@ public class AboutScreen extends Screen {
                 + "صوت الأذان: تسجيل \"The Adhan - Muslim Call to Prayer\" للمؤذن Aaqib Azeez، مرفوع على ويكيميديا كومنز بترخيص CC0 (الملكية العامة).\n"
                 + "تذكير الصلاة على النبي: تسجيل صوتي خاص بالتطبيق."));
         content.addView(Ui.space(c, 12));
-        content.addView(block("ملاحظة عن التاريخ الهجري", "التاريخ الهجري داخل التطبيق محسوب حسابيًا (تقويم جدولي)، وقد يختلف يومًا واحدًا عن التقويم الرسمي المعتمد على رؤية الهلال."));
+        content.addView(block("ملاحظة عن التاريخ الهجري", "التاريخ الهجري داخل التطبيق من تقويم أم القرى على الجهاز، وقد يختلف يومًا واحدًا عن التقويم الرسمي المعتمد على رؤية الهلال. ولو نزل تصحيح من ملف البيانات، التصحيح ده هو اللي بيتّبع."));
+        content.addView(Ui.space(c, 12));
+        content.addView(block("بيانات التقويم", dataLine()));
         content.addView(Ui.space(c, 12));
         content.addView(block("مواقيت الصلاة", "تُحسب على الجهاز حسب إحداثيات مدينتك وطريقة الحساب المختارة. الافتراضي في مصر: الهيئة المصرية العامة للمساحة."));
         content.addView(Ui.space(c, 12));

@@ -54,12 +54,16 @@ public class FastingRepo {
         return g.getTimeInMillis();
     }
 
-    /** Number of days in a Hijri month, from the same Umm al-Qura calendar. */
+    /**
+     * Number of days in a Hijri month: the device calendar decides, unless the published data file
+     * has a correction for that month (a month that turned out to be 30 days, for example).
+     */
     public static int monthLength(int hy, int hm, TimeZone tz) {
         IslamicCalendar c = ic(tz);
         c.clear();
         c.set(hy, hm - 1, 1, 12, 0, 0);
-        return c.getActualMaximum(IslamicCalendar.DAY_OF_MONTH);
+        int calendarLength = c.getActualMaximum(IslamicCalendar.DAY_OF_MONTH);
+        return RemoteData.monthLength(hy, hm, calendarLength);
     }
 
     /** {year, month 1-12, day} for a given instant. */
@@ -121,8 +125,8 @@ public class FastingRepo {
                 // have no separate meaning inside it. The length comes from the calendar:
                 // Ramadan is 29 days in some years, and day 30 would roll into Shawwal.
                 int len = monthLength(hy, 9, tz);
-                for (int hd = 1; hd <= len; hd++) {
-                    add(out, hy, 9, hd, "رمضان", "الشهر كله — يوم " + hd + " من " + len, TYPE_RAMADAN, tz);
+                for (int hd : FastingLogic.ramadanDays(len)) {
+                    add(out, hy, 9, hd, "رمضان", FastingLogic.ramadanNote(hd, len), TYPE_RAMADAN, tz);
                 }
                 continue;
             }

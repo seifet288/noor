@@ -29,6 +29,7 @@ public class UpdateScreen extends Screen {
     private UpdateChecker.Info info;
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile boolean downloading;
+    private volatile boolean cancelled;
 
     public UpdateScreen(MainActivity a) {
         super(a);
@@ -104,7 +105,7 @@ public class UpdateScreen extends Screen {
                     return;
                 }
                 status.setText("الإصدار الجديد " + i.versionName + " متاح الآن."
-                        + (i.size > 0 ? "  (" + (i.size / (1024 * 1024)) + " ميجا)" : ""));
+                        + (i.size > 0 ? "  (" + UpdateLogic.megabytes(i.size) + ")" : ""));
                 if (i.notes.length() > 0) {
                     TextView n = Ui.t(c, i.notes, 12, Palette.text, Fonts.ui(c));
                     n.setPadding(0, dp(10), 0, 0);
@@ -138,6 +139,13 @@ public class UpdateScreen extends Screen {
         actionBox.addView(btn);
     }
 
+    private TextView secondary(String label) {
+        TextView t = Ui.t(c, label, 13, Palette.textMuted, Fonts.ui(c));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(12), 0, dp(12));
+        return t;
+    }
+
     private TextView primary(String label) {
         TextView t = Ui.t(c, label, 14, 0xFFFFFFFF, Fonts.uiBold(c));
         t.setGravity(Gravity.CENTER);
@@ -155,6 +163,17 @@ public class UpdateScreen extends Screen {
         bar.setProgress(0);
         percent.setText("٠٪");
         status.setText("بنزّل التحديث…");
+        cancelled = false;
+        TextView cancel = secondary("إلغاء التنزيل");
+        Ui.tapTarget(cancel);
+        cancel.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (!downloading) return;
+                cancelled = true;
+                status.setText("بنجهّز الإلغاء…");
+            }
+        });
+        actionBox.addView(cancel);
 
         new Thread(new Runnable() {
             @Override public void run() {
@@ -175,10 +194,11 @@ public class UpdateScreen extends Screen {
                     long done = 0;
                     int n;
                     while ((n = in.read(buf)) > 0) {
+                        if (cancelled) throw new Exception("__cancel__");
                         fo.write(buf, 0, n);
                         done += n;
-                        if (total > 0) {
-                            final int p = (int) (done * 100 / total);
+                        final int p = UpdateLogic.percent(done, total);
+                        if (p >= 0) {
                             main.post(new Runnable() {
                                 @Override public void run() {
                                     bar.setProgress(p);
@@ -190,17 +210,25 @@ public class UpdateScreen extends Screen {
                     fo.close();
                     in.close();
                     conn.disconnect();
-                    if (total > 0 && done < total) throw new Exception("الملف ناقص");
+                    if (!UpdateLogic.complete(done, total)) throw new Exception("الملف ناقص");
                     if (out.exists()) out.delete();
                     if (!tmp.renameTo(out)) throw new Exception("مش قادر أحفظ الملف");
                 } catch (Exception e) {
                     err = e.getMessage();
                     try { if (tmp.exists()) tmp.delete(); } catch (Exception ignored) { }
                 }
+                final boolean wasCancelled = "__cancel__".equals(err);
                 final String fe = err;
                 main.post(new Runnable() {
                     @Override public void run() {
                         downloading = false;
+                        if (wasCancelled) {
+                            status.setText("اتلغى التنزيل. تقدر تنزّل تاني وقت ما تحب.");
+                            bar.setVisibility(View.GONE);
+                            percent.setVisibility(View.GONE);
+                            addDownloadButton();
+                            return;
+                        }
                         if (fe != null) {
                             status.setText("فشل التنزيل: " + fe);
                             bar.setVisibility(View.GONE);

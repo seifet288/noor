@@ -238,6 +238,16 @@ public class Prefs {
     public int updateNotifiedCode() { return gi("updateNotifiedCode", 0); }
     public void setUpdateNotifiedCode(int v) { si("updateNotifiedCode", v); }
 
+    /** When we last posted the "update available" notification. */
+    public long updateNotifiedAt() { return sp.getLong("updateNotifiedAt", 0L); }
+    public void setUpdateNotifiedAt(long v) { sp.edit().putLong("updateNotifiedAt", v).apply(); }
+
+    /** The last copy of the published data file, and when we fetched it. */
+    public String remoteData() { return gs("remoteData", ""); }
+    public void setRemoteData(String v) { sp.edit().putString("remoteData", v).apply(); }
+    public long remoteDataAt() { return sp.getLong("remoteDataAt", 0L); }
+    public void setRemoteDataAt(long v) { sp.edit().putLong("remoteDataAt", v).apply(); }
+
     public int updateCode() { return gi("updateCode", 0); }
     public String updateName() { return gs("updateName", ""); }
     public void setUpdateInfo(int code, String name) {
