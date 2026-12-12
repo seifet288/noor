@@ -154,12 +154,11 @@ public class HomeScreen extends Screen {
         // same settings the Settings screen reads, so the two can never disagree.
         LinearLayout quick = Ui.row(c);
         quick.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
-        qLp.leftMargin = dp(8);
-        qLp.rightMargin = dp(8);
-        quick.addView(soundToggle(), new LinearLayout.LayoutParams(dp(36), dp(36)));
-        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(dp(36), dp(36));
-        tLp.leftMargin = dp(6);
+        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+        qLp.leftMargin = dp(14);
+        quick.addView(soundToggle(), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        tLp.leftMargin = dp(10);
         quick.addView(themeToggle(), tLp);
         logoRow.addView(quick, qLp);
 
@@ -185,10 +184,10 @@ public class HomeScreen extends Screen {
     private android.widget.ImageView soundToggle() {
         final android.widget.ImageView btn = Ui.icon(c,
                 prefs.touchSound() ? R.drawable.ic_volume : R.drawable.ic_volume_off,
-                prefs.touchSound() ? Palette.gold : Ui.alpha(0xFFFFFFFF, 0.55f), 18);
-        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 12, c),
+                prefs.touchSound() ? Palette.gold : Ui.alpha(0xFFFFFFFF, 0.55f), 20);
+        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 14, c),
                 Ui.alpha(0xFFC9A227, 0.28f)));
-        btn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        btn.setPadding(dp(13), dp(13), dp(13), dp(13));
         Ui.tapTarget(btn);
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -208,10 +207,10 @@ public class HomeScreen extends Screen {
         final boolean dark = prefs.isDarkMode(c);
         final android.widget.ImageView btn = Ui.icon(c,
                 dark ? R.drawable.ic_sun : R.drawable.ic_moon,
-                dark ? Palette.gold : Palette.goldDeep, 18);
-        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 12, c),
+                dark ? Palette.gold : Palette.goldDeep, 20);
+        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 14, c),
                 Ui.alpha(0xFFC9A227, 0.28f)));
-        btn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        btn.setPadding(dp(13), dp(13), dp(13), dp(13));
         Ui.tapTarget(btn);
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {

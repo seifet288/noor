@@ -350,6 +350,14 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        App.I.audio.release();
+        // Swiping the task away destroys the activity but must not cut the recitation: the
+        // media service keeps playing until the user stops it or the surah ends.
+        boolean keepPlaying = App.I.audio.isPlaying() || QuranService.alive();
+        if (!keepPlaying) {
+            App.I.audio.release();
+        } else {
+            // The screen's listener is going away, not the player.
+            App.I.audio.setListener(null);
+        }
     }
 }
