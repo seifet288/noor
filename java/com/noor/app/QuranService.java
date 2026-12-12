@@ -38,6 +38,9 @@ public class QuranService extends Service {
     private MediaSession session;
     private boolean foreground;
 
+    /** What the last posted notification showed, so an icon change can be faded in. */
+    private Boolean lastPlayingShown;
+
     /** One tick a second while it plays, so the elapsed time and the bar keep moving. */
     private final android.os.Handler tick = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -138,8 +141,13 @@ public class QuranService extends Service {
                         posMs, a.isPlaying() ? 1f : 0f, android.os.SystemClock.elapsedRealtime())
                 .build());
 
+        // The system draws this card in its own process, so a keyframe animation is not possible
+        // inside it; a play/pause change is faded in with a second post 110ms later instead.
+        boolean iconChanged = lastPlayingShown != null && lastPlayingShown != a.isPlaying();
+        lastPlayingShown = a.isPlaying();
+
         Notification n = buildNotification(surahName, reciter, meta, elapsedTxt, totalTxt,
-                barMax, barProgress, a.isPlaying());
+                barMax, barProgress, a.isPlaying(), iconChanged ? 0f : 1f);
 
         if (a.isPlaying()) {
             startForeground(NOTIF_ID, n);
@@ -154,6 +162,9 @@ public class QuranService extends Service {
 
         tick.removeCallbacks(ticker);
         if (a.isPlaying()) tick.postDelayed(ticker, 1000L);
+        if (iconChanged) tick.postDelayed(new Runnable() {
+            @Override public void run() { refresh(); }
+        }, 110L);
     }
 
     /**
@@ -163,7 +174,8 @@ public class QuranService extends Service {
      */
     private Notification buildNotification(String title, String sub, String meta,
                                            String elapsedTxt, String totalTxt,
-                                           int barMax, int barProgress, boolean playing) {
+                                           int barMax, int barProgress, boolean playing,
+                                           float iconAlpha) {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_crescent_logo)
@@ -186,6 +198,7 @@ public class QuranService extends Service {
         big.setTextViewText(R.id.p_total, totalTxt);
         big.setProgressBar(R.id.p_bar, Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false);
         big.setImageViewResource(R.id.p_toggle_icon, playing ? R.drawable.ic_np_pause : R.drawable.ic_np_play);
+        big.setFloat(R.id.p_toggle_icon, "setAlpha", iconAlpha);
         big.setOnClickPendingIntent(R.id.p_prev, action(ACTION_PREV));
         big.setOnClickPendingIntent(R.id.p_toggle, action(ACTION_TOGGLE));
         big.setOnClickPendingIntent(R.id.p_next, action(ACTION_NEXT));
@@ -194,6 +207,7 @@ public class QuranService extends Service {
         small.setTextViewText(R.id.c_title, title);
         small.setTextViewText(R.id.c_sub, elapsedTxt + " / " + totalTxt + " · " + meta);
         small.setImageViewResource(R.id.c_toggle_icon, playing ? R.drawable.ic_np_pause : R.drawable.ic_np_play);
+        small.setFloat(R.id.c_toggle_icon, "setAlpha", iconAlpha);
         small.setOnClickPendingIntent(R.id.c_toggle, action(ACTION_TOGGLE));
 
         b.setCustomContentView(small);
