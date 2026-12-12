@@ -453,15 +453,19 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         });
         bar.addView(speedChip);
 
-        android.widget.ImageView close = Ui.icon(c, R.drawable.ic_close, Ui.alpha(0xFFFFFFFF, 0.7f), 18);
-        close.setPadding(dp(12), dp(8), dp(2), dp(8));
+        android.widget.ImageView close = Ui.icon(c, R.drawable.ic_close, 0xFFFFFFFF, 18);
+        close.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.16f), 20, c),
+                Ui.alpha(0xFFFFFFFF, 0.25f)));
+        close.setPadding(dp(12), dp(12), dp(12), dp(12));
         Ui.tapTarget(close);
         close.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
+                // The X clears the player completely: sound off, bar gone, highlight cleared.
                 App.I.audio.stop();
                 audioBar.setVisibility(View.GONE);
                 playingAyah = -1;
-                adapter.notifyDataSetChanged();
+                hiPos = -1;
+                if (adapter != null) adapter.notifyDataSetChanged();
             }
         });
         bar.addView(close);
@@ -482,7 +486,10 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
                         prefs.setReciter(which);
                         App.I.audio.setReciter(which);
-                        if (App.I.audio.isPlaying()) startPlay(App.I.audio.ayah());
+                        if (App.I.audio.isPlaying()) {
+                            App.I.audio.stop();
+                            startPlay(App.I.audio.ayah());
+                        }
                         d.dismiss();
                         Ui.toast(c, "القارئ: " + QuranAudio.RECITERS[which]);
                     }
