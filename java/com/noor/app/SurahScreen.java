@@ -526,6 +526,10 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         currentAyah = a;
         if (posLabel != null) posLabel.setText(posText());
         if (audioLabel != null) audioLabel.setText("الآية " + a);
+        // Rebuild the visible rows so each one computes its highlight from playingAyah.
+        if (adapter != null) {
+            try { adapter.notifyDataSetChanged(); } catch (Throwable ignored) { }
+        }
         moveHighlight(a);
         if (list != null) list.post(new Runnable() {
             @Override public void run() { centerOn(a); }
