@@ -300,7 +300,7 @@ public class MainActivity extends Activity {
         if (animate) {
             v.setAlpha(0f);
             v.setTranslationX(slideIn);
-            v.animate().alpha(1f).translationX(0f).setDuration(280).start();
+            v.animate().alpha(1f).translationX(0f).setDuration(240).start();
         }
         for (int i = host.getChildCount() - 1; i >= 0; i--) {
             View child = host.getChildAt(i);

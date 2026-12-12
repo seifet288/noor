@@ -42,6 +42,13 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     private boolean restoring;
     /** True while a nav tap is moving the list, so the scroll callback cannot rewrite the position. */
     private boolean programmatic;
+    /** The position maths behind the next/previous buttons; the same class the JVM tests drive. */
+    private ReaderPresenter nav;
+
+    private static final ReaderPresenter.Counts COUNTS = new ReaderPresenter.Counts() {
+        @Override public int ayahs(int s) { return App.I.quran.surah(s).ayahCount; }
+        @Override public int surahs() { return 114; }
+    };
 
     public SurahScreen(MainActivity a, int surah, int ayah) {
         super(a);
@@ -259,42 +266,50 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         return t;
     }
 
+    /** The presenter follows currentAyah; if anything moved the position elsewhere, resync. */
+    private ReaderPresenter nav() {
+        if (nav == null || nav.surah() != surah || nav.ayah() != currentAyah) {
+            nav = new ReaderPresenter(COUNTS, surah, currentAyah);
+        }
+        return nav;
+    }
+
     private String posText() {
-        return "الآية " + Ui.arabicNum(currentAyah) + " من " + Ui.arabicNum(ayahs.length);
+        return nav().posText();
     }
 
     /** Next/previous: one ayah at a time, rolling into the neighbouring surah at the edges. */
     private void step(int delta) {
-        int count = ayahs.length;
-        if (Nav.leavesSurah(currentAyah, delta, count)) {
-            if (delta < 0) {
-                if (surah > 1) {
-                    act.replace(new SurahScreen(act, surah - 1, App.I.quran.surah(surah - 1).ayahCount), -1);
-                } else {
-                    Ui.toast(c, "دي أول سورة");
-                }
-            } else {
-                if (surah < 114) {
-                    act.replace(new SurahScreen(act, surah + 1, 1), 1);
-                } else {
-                    Ui.toast(c, "دي آخر سورة");
-                }
-            }
+        ReaderPresenter.Pos p = nav().step(delta);
+        if (p == null) {
+            Ui.toast(c, delta < 0 ? "دي أول سورة" : "دي آخر سورة");
             return;
         }
-        goTo(Nav.target(currentAyah, delta, count));
+        if (p.surah != surah) {
+            act.replace(new SurahScreen(act, p.surah, p.ayah), delta < 0 ? -1 : 1);
+            return;
+        }
+        goTo(p.ayah);
     }
 
     /**
-     * Moves the reader to one ayah: the state, the label and the list are updated first and
-     * synchronously, then the page fades back in. Nothing here depends on an animation
-     * finishing, so the screen can never end up showing the old ayah.
+     * Moves the reader to one ayah. The state and the label change first and synchronously;
+     * everything after that is only what the eye sees (an animated scroll for a near move, a
+     * jump for a far one, a soft flash on the row that just became current, a 180ms fade on the
+     * label). Nothing here depends on an animation finishing, so the screen can never end up
+     * showing the old ayah, and no animation runs longer than 250ms.
      */
     private void goTo(int ayah) {
         int count = ayahs.length;
         if (ayah < 1 || ayah > count) return;
+        int from = currentAyah;
         currentAyah = ayah;
-        if (posLabel != null) posLabel.setText(posText());
+        if (posLabel != null) {
+            posLabel.setText(posText());
+            posLabel.animate().cancel();
+            posLabel.setAlpha(0.45f);
+            posLabel.animate().alpha(1f).setDuration(180).start();
+        }
         prefs.setLastRead(surah, ayah);
         prefs.setLastAyahOf(surah, ayah);
         try {
@@ -303,18 +318,32 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         if (list == null) return;
         programmatic = true;
         final int pos = ayah - 1 + list.getHeaderViewsCount();
-        list.setSelection(pos);
-        list.post(new Runnable() {
-            @Override public void run() {
-                try { list.smoothScrollToPosition(pos); } catch (Throwable ignored) { }
-            }
-        });
+        // One ayah at a time is a short hop: let the list carry it there so the eye follows.
+        // A long jump would spend a second flying past rows nobody asked to see, so it lands
+        // at once and only the flash marks the arrival.
+        int visible = Math.max(1, list.getLastVisiblePosition() - list.getFirstVisiblePosition());
+        boolean near = Math.abs(ayah - from) <= Math.max(3, visible);
+        if (near) {
+            try { list.smoothScrollToPosition(pos); } catch (Throwable ignored) { list.setSelection(pos); }
+        } else {
+            list.setSelection(pos);
+        }
         list.postDelayed(new Runnable() {
             @Override public void run() { programmatic = false; }
         }, 600L);
-        list.animate().cancel();
-        list.setAlpha(0.35f);
-        list.animate().alpha(1f).setDuration(220).start();
+        list.postDelayed(new Runnable() {
+            @Override public void run() { flashRow(pos); }
+        }, near ? 160L : 40L);
+    }
+
+    /** A short gold breath on the row the reader just landed on; gone in 250ms. */
+    private void flashRow(final int pos) {
+        final View hi = hiViewAt(pos - list.getHeaderViewsCount());
+        if (hi == null) return;
+        hi.animate().cancel();
+        if (playingAyah == currentAyah) return; // the playback highlight owns this row
+        hi.setAlpha(0.55f);
+        hi.animate().alpha(0f).setDuration(250).start();
     }
 
     /** Puts the ayah in the middle of the screen at once, ignoring the "user is scrolling" guard. */
