@@ -41,6 +41,13 @@ public class QiblaScreen extends Screen implements SensorEventListener {
     private long stableSince;
     private int sensorAccuracy = -1;
     private boolean registered;
+    /** Magnetic declination for the user's coordinates, degrees east positive. */
+    private float declination;
+    /** The last few true headings, so a swinging reading can be told apart from a steady one. */
+    private final float[] recent = new float[12];
+    private int recentCount, recentIdx;
+    private float jitter;
+    private boolean trusted;
 
     public QiblaScreen(MainActivity a) {
         super(a);
@@ -50,6 +57,15 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         double lat = prefs.cityLat(), lon = prefs.cityLon();
         qiblaBearing = Qibla.bearing(lat, lon);
         distanceKm = Qibla.distanceKm(lat, lon);
+        // The phone's orientation sensor reports the magnetic azimuth; the qibla is measured from
+        // true north, so the local declination has to be added or the needle is simply wrong.
+        try {
+            android.hardware.GeomagneticField field = new android.hardware.GeomagneticField(
+                    (float) lat, (float) lon, 0f, System.currentTimeMillis());
+            declination = field.getDeclination();
+        } catch (Throwable ignored) {
+            declination = 0f;
+        }
 
         LinearLayout root = Ui.col(c);
         root.setBackgroundColor(Palette.bg);
@@ -108,12 +124,25 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         calibrationHint.setPadding(dp(24), dp(4), dp(24), dp(10));
         root.addView(calibrationHint);
 
+        LinearLayout how = Ui.col(c);
+        how.setBackground(Ui.bgStroke(Palette.surfaceAlt, 18, Palette.stroke, 1, c));
+        how.setPadding(dp(16), dp(12), dp(16), dp(12));
+        how.addView(Ui.title(c, "إزاي تاخد أدق قراءة", 12.5f, Palette.text));
+        how.addView(Ui.t(c, "١. امسك الموبايل أفقي ومتوازي مع الأرض.\n"
+                + "٢. ابعد عن الحديد والموبايلات التانية والسماعات.\n"
+                + "٣. لف حول نفسك ببطء لحد ما السهم الذهبي يطابق علامة الكعبة.", 11, Palette.textMuted, Fonts.ui(c)));
+        LinearLayout.LayoutParams howLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        howLp.leftMargin = dp(8);
+        howLp.rightMargin = dp(8);
+        howLp.topMargin = dp(12);
+        root.addView(how, howLp);
+
         // manual dial, always available, and the only option when there is no sensor
         manualCard = Ui.col(c);
         manualCard.setBackground(Ui.bgStroke(Palette.surface, 18, Palette.stroke, 1, c));
         manualCard.setPadding(dp(16), dp(14), dp(16), dp(16));
-        manualCard.addView(Ui.title(c, "أو دوّر بنفسك", 13, Palette.text));
-        manualCard.addView(Ui.t(c, "اسحب المؤشر لحد ما السهم يبص على الكعبة", 11, Palette.textMuted, Fonts.ui(c)));
+        manualCard.addView(Ui.title(c, "أو دوّر بنفسك (تقدير مش دقة)", 13, Palette.text));
+        manualCard.addView(Ui.t(c, "اسحب المؤشر لحد ما السهم يبص على الكعبة — ده للتقدير، للدقة استخدم البوصلة فوق.", 11, Palette.textMuted, Fonts.ui(c)));
         manual = new SeekBar(c);
         manual.setMax(359);
         manual.setProgress((int) Math.round(qiblaBearing));
@@ -125,16 +154,27 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         manual.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
                 if (!fromUser) return;
-                manualMode = true;
-                heading = progress;
-                hasHeading = true;
-                compass.setHeading(progress);
-                reading.setText("القبلة " + Math.round(qiblaBearing) + "° — انت على " + progress + "°");
-                updateState(Qibla.WEAK, false);
+                setManual(progress);
             }
             @Override public void onStartTrackingTouch(SeekBar sb) { }
             @Override public void onStopTrackingTouch(SeekBar sb) { }
         });
+        LinearLayout manualRow = Ui.row(c);
+        manualRow.setPadding(0, dp(10), 0, 0);
+        TextView toNorth = manualButton("اضبط على الشمال");
+        toNorth.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { setManual(0); }
+        });
+        TextView typeDeg = manualButton("اكتب الدرجة");
+        typeDeg.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { askDegrees(); }
+        });
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        half.leftMargin = dp(4);
+        manualRow.addView(toNorth, half);
+        manualRow.addView(typeDeg, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        manualCard.addView(manualRow);
+
         LinearLayout.LayoutParams mcp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mcp.leftMargin = dp(8);
         mcp.rightMargin = dp(8);
@@ -177,6 +217,52 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         if (!ok) noSensor();
     }
 
+    /** Manual mode: the user turns the dial themselves, so the sensor is out of the picture. */
+    private void setManual(int degrees) {
+        manualMode = true;
+        heading = degrees % 360;
+        hasHeading = true;
+        trusted = false;
+        compass.setDim(false);
+        compass.setHeading(heading);
+        if (manual != null && manual.getProgress() != degrees) manual.setProgress(degrees);
+        reading.setText("القبلة " + Math.round(qiblaBearing) + "° — انت على " + degrees + "°");
+        updateState(Qibla.WEAK, false);
+    }
+
+    /** Types a bearing instead of dragging the slider. */
+    private void askDegrees() {
+        final android.widget.EditText input = new android.widget.EditText(c);
+        input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        input.setHint("مثال: ١٣٦");
+        input.setGravity(Gravity.CENTER);
+        input.setText(String.valueOf((int) Math.round(heading)));
+        new android.app.AlertDialog.Builder(c)
+                .setTitle("اكتب اتجاهك بالدرجات (٠ = الشمال)")
+                .setView(input)
+                .setPositiveButton("تمام", new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int w) {
+                        try {
+                            int deg = Integer.parseInt(input.getText().toString().trim());
+                            setManual(((deg % 360) + 360) % 360);
+                        } catch (Exception e) {
+                            Ui.toast(c, "اكتب رقم من ٠ لـ ٣٦٠");
+                        }
+                    }
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
+    }
+
+    private TextView manualButton(String label) {
+        TextView t = Ui.t(c, label, 12, Palette.goldDeep, Fonts.uiBold(c));
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(10), 0, dp(10));
+        t.setBackground(Ui.ripple(c, Palette.surface, 12, Ui.alpha(Palette.gold, 0.2f)));
+        Ui.tapTarget(t);
+        return t;
+    }
+
     private void noSensor() {
         manualMode = true;
         sensorAccuracy = -1;
@@ -202,23 +288,36 @@ public class QiblaScreen extends Screen implements SensorEventListener {
                 return;
             }
             SensorManager.getOrientation(r, out);
-            float raw = (float) Qibla.normalize(Math.toDegrees(out[0]));
-            applyHeading(raw);
+            applyHeading((float) Math.toDegrees(out[0]));
         } catch (Throwable ignored) { }
     }
 
-    private void applyHeading(float raw) {
+    private void applyHeading(float magneticAzimuth) {
+        // the sensor's azimuth is from magnetic north; the qibla is from true north
+        float raw = Qibla.trueHeading(magneticAzimuth, declination);
         // A jump of more than 1 degree restarts the "has it settled?" clock.
         if (Float.isNaN(lastRaw) || Math.abs(Qibla.shortestDelta(lastRaw, raw)) > 1.0f) {
             stableSince = System.currentTimeMillis();
         }
         lastRaw = raw;
+        recent[recentIdx] = raw;
+        recentIdx = (recentIdx + 1) % recent.length;
+        if (recentCount < recent.length) recentCount++;
+        jitter = Qibla.jitter(recent, recentCount);
         heading = hasHeading ? (float) Qibla.smooth(heading, raw, 0.18) : raw;
         hasHeading = true;
         compass.setHeading(heading);
-        reading.setText("القبلة " + Math.round(qiblaBearing) + "° — انت على " + Math.round(heading) + "°");
         float stable = (System.currentTimeMillis() - stableSince) / 1000f;
-        updateState(Qibla.state(sensorAccuracy, stable), true);
+        trusted = Qibla.trustworthy(sensorAccuracy, jitter);
+        compass.setDim(!trusted);
+        if (trusted && stable >= 1f) {
+            reading.setText("القبلة " + Math.round(qiblaBearing) + "° — انت على " + Math.round(heading) + "°");
+            updateState(Qibla.OK, true);
+        } else {
+            // do not present a confident angle when the reading cannot support one
+            reading.setText("القبلة " + Math.round(qiblaBearing) + "° — القراءة مش ثابتة");
+            updateState(Qibla.WEAK, true);
+        }
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {
@@ -230,8 +329,9 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         state = next;
         compass.setState(next);
         stateText.setText(manualMode && next == Qibla.WEAK
-                ? "التدوير اليدوي — ظبّط السهم على الكعبة"
-                : Qibla.stateLabel(next));
+                ? "التدوير اليدوي — ظبّط السهم على الكعبة (تقدير)"
+                : next == Qibla.OK ? Qibla.stateLabel(Qibla.OK)
+                : Qibla.qualityLabel(sensorAccuracy, jitter));
         int color = next == Qibla.OK ? 0xFF4CAF50
                 : next == Qibla.WEAK ? 0xFFE0A93B
                 : next == Qibla.UNAVAILABLE ? Palette.textFaint : 0xFFD9534F;

@@ -29,6 +29,7 @@ public class CompassView extends View {
     private float heading;
     private double bearing = 136;
     private int state = Qibla.CALIBRATING;
+    private boolean dim;
 
     public CompassView(Context c) {
         super(c);
@@ -55,6 +56,12 @@ public class CompassView extends View {
 
     public void setBearing(double degrees) {
         bearing = degrees;
+        invalidate();
+    }
+
+    /** Dims the needle when the reading is not trustworthy, so a bad angle never looks confident. */
+    public void setDim(boolean d) {
+        dim = d;
         invalidate();
     }
 
@@ -102,7 +109,7 @@ public class CompassView extends View {
         glow.setColor(withAlpha(Palette.gold, 60));
         cv.drawCircle(kx, ky, kr, glow);
         float s = Ui.dpf(getContext(), 9);
-        kaaba.setColor(Palette.goldDeep);
+        kaaba.setColor(dim ? withAlpha(Palette.goldDeep, 90) : Palette.goldDeep);
         cv.drawRect(kx - s, ky - s, kx + s, ky + s, kaaba);
         kaabaBand.setColor(Palette.onPrimary);
         cv.drawRect(kx - s, ky - s * 0.25f, kx + s, ky + s * 0.1f, kaabaBand);
@@ -114,7 +121,7 @@ public class CompassView extends View {
         float bx = cx + (float) (tail * Math.cos(qa)), by = cy + (float) (tail * Math.sin(qa));
         double perp = qa + Math.PI / 2;
         float wd = Ui.dpf(getContext(), 13);
-        needle.setColor(Palette.gold);
+        needle.setColor(dim ? withAlpha(Palette.gold, 70) : Palette.gold);
         android.graphics.Path p = new android.graphics.Path();
         p.moveTo(tx, ty);
         p.lineTo(bx + (float) (wd * Math.cos(perp)), by + (float) (wd * Math.sin(perp)));

@@ -60,6 +60,48 @@ public final class Qibla {
     }
 
     /**
+     * True (geographic) heading from the sensor's magnetic azimuth and the local magnetic
+     * declination, degrees east positive. Android's orientation sensor reports the magnetic
+     * azimuth, so without this correction the needle is off by the declination: about +4.5 degrees
+     * in Cairo, which is roughly 100 km of error at the Kaaba's distance.
+     */
+    public static float trueHeading(float magneticAzimuth, float declinationDeg) {
+        return (float) normalize(magneticAzimuth + declinationDeg);
+    }
+
+    /** How far apart the recent raw readings are, in degrees (widest spread on the short arc). */
+    public static float jitter(float[] recent, int count) {
+        if (recent == null || count <= 1) return 0f;
+        int n = Math.min(count, recent.length);
+        float lo = 0f, hi = 0f;
+        for (int i = 1; i < n; i++) {
+            double d = shortestDelta(recent[0], recent[i]);
+            if (d < lo) lo = (float) d;
+            if (d > hi) hi = (float) d;
+        }
+        return hi - lo;
+    }
+
+    /**
+     * Whether the reading is good enough to show as an answer. A weak sensor or a reading that keeps
+     * swinging gets a warning and a calibration prompt instead of a confident number.
+     */
+    public static boolean trustworthy(int sensorAccuracy, float jitterDegrees) {
+        if (sensorAccuracy < 0) return false;
+        if (sensorAccuracy >= 3) return jitterDegrees <= 6f;
+        if (sensorAccuracy == 2) return jitterDegrees <= 4f;
+        return false;
+    }
+
+    public static String qualityLabel(int sensorAccuracy, float jitterDegrees) {
+        if (sensorAccuracy < 0) return "الحسّاس مش متاح — استخدم التدوير اليدوي";
+        if (sensorAccuracy == 0) return "البوصلة مش دقيقة دلوقتي — اعمل معايرة (شكل ٨)";
+        if (!trustworthy(sensorAccuracy, jitterDegrees)) return "البوصلة مش دقيقة دلوقتي — حرّك الموبايل شوية وابعد عن الحديد";
+        if (sensorAccuracy >= 3) return "الدقة عالية — السهم على القبلة";
+        return "الدقة مقبولة — لو الشكل مش مظبوط اعمل معايرة";
+    }
+
+    /**
      * The state of the compass indicator.
      *
      * @param sensorAccuracy one of the SensorManager.SENSOR_STATUS_* values, or -1 when no sensor
