@@ -246,6 +246,13 @@ public class SettingsScreen extends Screen {
         content.addView(pickRow("تشغيل الإشعارات على شاومي/أوبو/فيفو", "خطوات وإعدادات النظام", new Runnable() {
             @Override public void run() { act.push(new BatteryHelpScreen(act)); }
         }));
+        content.addView(switchRow("تذكير أذكار الصباح والمساء", prefs.adhkarNotif(), new SwitchListener() {
+            @Override public void onChanged(boolean value) {
+                prefs.setAdhkarNotif(value);
+                Notifications.scheduleAdhkar(c);
+                Ui.toast(c, value ? "هيذكرك بعد الفجر وبعد المغرب" : "تذكير الأذكار اتوقف");
+            }
+        }));
         content.addView(switchRow("تذكير الصيام (8 م)", prefs.fastingNotif(), new SwitchListener() {
             @Override public void onChanged(boolean value) {
                 prefs.setFastingNotif(value);

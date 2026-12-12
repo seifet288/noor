@@ -198,6 +198,11 @@ public class Prefs {
     public String preAdhanName(int idx) { return gs("preAdhan_" + idx, ""); }
     public void setPreAdhanName(int idx, String name) { ss("preAdhan_" + idx, name == null ? "" : name); }
 
+    /** Morning and evening adhkar reminders. */
+    public boolean adhkarNotif() { return gb("adhkarNotif", true); }
+
+    public void setAdhkarNotif(boolean v) { sb("adhkarNotif", v); }
+
     public boolean fastingNotif() { return gb("fastingNotif", true); }
     public void setFastingNotif(boolean v) { sb("fastingNotif", v); }
 

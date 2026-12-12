@@ -24,6 +24,7 @@ public class Notifications {
     public static final String CH_PRAYER = "prayer_times";
     public static final String CH_SALAWAT = "salawat_reminders";
     public static final String CH_FASTING = "fasting_reminders";
+    public static final String CH_ADHKAR = "adhkar_reminders";
 
     public static final String[] ADHAN_MODES = {"أذان كامل", "تنبيه قصير", "صامت"};
 
@@ -152,6 +153,11 @@ public class Notifications {
         NotificationChannel upd = new NotificationChannel("noor_updates", "تحديثات التطبيق", NotificationManager.IMPORTANCE_DEFAULT);
         upd.setDescription("إشعار لما ينزل إصدار جديد من نور");
         nm.createNotificationChannel(upd);
+        NotificationChannel adhkar = new NotificationChannel(CH_ADHKAR, "أذكار الصباح والمساء", NotificationManager.IMPORTANCE_DEFAULT);
+        adhkar.setDescription("تذكير بأذكار الصباح بعد الفجر وأذكار المساء بعد المغرب");
+        adhkar.enableVibration(true);
+        nm.createNotificationChannel(adhkar);
+
         NotificationChannel fasting = new NotificationChannel(CH_FASTING, "تذكير الصيام", NotificationManager.IMPORTANCE_DEFAULT);
         fasting.setDescription("إشعار بالليل لو بكره يوم صيام");
         fasting.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), notifAttrs());
@@ -394,6 +400,8 @@ public class Notifications {
         am.cancel(sal);
         PendingIntent fast = alarmIntent(c, FastingReceiver.class, 6600, "noor.FASTING", null);
         am.cancel(fast);
+        am.cancel(adhkarAlarm(c, false));
+        am.cancel(adhkarAlarm(c, true));
     }
 
     /** Schedules today's and tomorrow's prayer notifications for enabled prayers. */
@@ -426,6 +434,83 @@ public class Notifications {
         }
         scheduleSalawat(c);
         scheduleFasting(c);
+        scheduleAdhkar(c);
+    }
+
+    /** Morning or evening adhkar reminder; tapping it opens the adhkar screen. */
+    public static void showAdhkar(Context c, boolean evening) {
+        ensureChannels(c);
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(c, CH_ADHKAR)
+                : new Notification.Builder(c);
+        String title = evening ? "أذكار المساء" : "أذكار الصباح";
+        String text = evening
+                ? "وقت أذكار المساء — دوس تقراها"
+                : "وقت أذكار الصباح — دوس تقراها";
+        b.setSmallIcon(R.drawable.ic_stat_noor)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setContentIntent(adhkarIntent(c, evening))
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true);
+        if (Build.VERSION.SDK_INT < 26) {
+            b.setPriority(Notification.PRIORITY_DEFAULT);
+            b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+        }
+        nm.notify(evening ? 7734 : 7733, b.build());
+    }
+
+    private static PendingIntent adhkarIntent(Context c, boolean evening) {
+        Intent i = new Intent(c, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        i.putExtra("open", evening ? "adhkar_evening" : "adhkar_morning");
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getActivity(c, evening ? 9202 : 9201, i, flags);
+    }
+
+    /**
+     * Two alarms a day: half an hour after Fajr for the morning adhkar and half an hour after
+     * Maghrib for the evening ones, computed from the same prayer times the app shows.
+     */
+    public static void scheduleAdhkar(Context c) {
+        Prefs prefs = prefsOf(c);
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent morning = adhkarAlarm(c, false);
+        PendingIntent evening = adhkarAlarm(c, true);
+        am.cancel(morning);
+        am.cancel(evening);
+        if (!prefs.adhkarNotif()) return;
+
+        TimeZone tz = TimeZone.getTimeZone(prefs.cityTz());
+        long now = System.currentTimeMillis();
+        for (int day = 0; day < 2; day++) {
+            Calendar base = Calendar.getInstance(tz);
+            base.add(Calendar.DAY_OF_YEAR, day);
+            double[] times = PrayerCalculator.computeFor(base, prefs.cityLat(), prefs.cityLon(),
+                    prefs.cityTz(), prefs.method());
+            Calendar dayStart = Calendar.getInstance(tz);
+            dayStart.set(base.get(Calendar.YEAR), base.get(Calendar.MONTH), base.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
+            dayStart.set(Calendar.MILLISECOND, 0);
+            long m = Reminders.atHour(dayStart.getTimeInMillis(),
+                    Reminders.morningHour(times[0]), tz);
+            long e = Reminders.atHour(dayStart.getTimeInMillis(),
+                    Reminders.eveningHour(times[4]), tz);
+            if (m > now + 3000) setAlarm(c, m, morning);
+            if (e > now + 3000) setAlarm(c, e, evening);
+        }
+    }
+
+    private static PendingIntent adhkarAlarm(Context c, boolean evening) {
+        Intent i = new Intent(c, AdhkarReceiver.class);
+        i.setAction(evening ? "noor.ADHKAR.EVENING" : "noor.ADHKAR.MORNING");
+        i.putExtra(AdhkarReceiver.EXTRA_EVENING, evening);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(c, evening ? 6702 : 6701, i, flags);
     }
 
     /** One alarm a day at 20:00 that checks whether tomorrow is a fasting day. */
@@ -437,13 +522,8 @@ public class Notifications {
         am.cancel(pi);
         if (!prefs.fastingNotif()) return;
         TimeZone tz = TimeZone.getTimeZone(prefs.cityTz());
-        Calendar next = Calendar.getInstance(tz);
-        next.set(Calendar.HOUR_OF_DAY, 20);
-        next.set(Calendar.MINUTE, 0);
-        next.set(Calendar.SECOND, 0);
-        next.set(Calendar.MILLISECOND, 0);
-        if (next.getTimeInMillis() <= System.currentTimeMillis() + 60000L) next.add(Calendar.DAY_OF_YEAR, 1);
-        setAlarm(c, next.getTimeInMillis(), pi);
+        // 20:00 tonight, or tomorrow night when tonight's has passed (tested in RemindersTest).
+        setAlarm(c, Reminders.nextDaily(System.currentTimeMillis(), tz, 20, 0), pi);
     }
 
     /** Repeats the dhikr reminder every N hours, skipping quiet hours unless the user wants all day. */
@@ -455,29 +535,9 @@ public class Notifications {
         am.cancel(pi);
         if (!prefs.salawatNotif()) return;
 
-        int every = prefs.salawatEvery();
-        if (every < 1) every = 1;
-        if (every > 12) every = 12;
         TimeZone tz = TimeZone.getTimeZone(prefs.cityTz());
-        Calendar next = Calendar.getInstance(tz);
-        next.set(Calendar.SECOND, 0);
-        next.set(Calendar.MILLISECOND, 0);
-        next.add(Calendar.HOUR_OF_DAY, every);
-        if (!prefs.salawatAllDay()) {
-            int h = next.get(Calendar.HOUR_OF_DAY);
-            if (h < QUIET_START) {
-                next.set(Calendar.HOUR_OF_DAY, QUIET_START);
-                next.set(Calendar.MINUTE, 0);
-            } else if (h >= QUIET_END) {
-                next.add(Calendar.DAY_OF_YEAR, 1);
-                next.set(Calendar.HOUR_OF_DAY, QUIET_START);
-                next.set(Calendar.MINUTE, 0);
-            }
-        }
-        long trigger = next.getTimeInMillis();
-        if (trigger <= System.currentTimeMillis() + 60000L) {
-            trigger = System.currentTimeMillis() + (long) every * 3600000L;
-        }
+        long trigger = Reminders.nextSalawat(System.currentTimeMillis(), tz, prefs.salawatEvery(),
+                prefs.salawatAllDay(), QUIET_START, QUIET_END);
         setAlarm(c, trigger, pi);
     }
 }

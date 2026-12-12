@@ -128,6 +128,12 @@ public class MainActivity extends Activity {
             push(new UpdateScreen(this));
             intent.removeExtra("screen");
         }
+        // The adhkar reminders open straight on the adhkar screen.
+        String open = intent.getStringExtra("open");
+        if (open != null && open.startsWith("adhkar")) {
+            push(new AdhkarScreen(this));
+            intent.removeExtra("open");
+        }
     }
 
     private LinearLayout buildNav() {
