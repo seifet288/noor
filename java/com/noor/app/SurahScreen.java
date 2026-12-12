@@ -535,6 +535,11 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     }
 
     @Override public void onAyahChanged(final int s, final int a) {
+        if (s != surah) {
+            // The player moved to another surah (from the notification): follow it here too.
+            act.replace(new SurahScreen(act, s, Math.max(1, a)), s > surah ? 1 : -1);
+            return;
+        }
         playingAyah = a;
         currentAyah = a;
         if (posLabel != null) posLabel.setText(posText());

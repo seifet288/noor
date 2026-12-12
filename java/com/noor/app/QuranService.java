@@ -65,8 +65,8 @@ public class QuranService extends Service {
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { App.I.audio.resume(); refresh(); }
             @Override public void onPause() { App.I.audio.pause(); refresh(); }
-            @Override public void onSkipToNext() { App.I.audio.nextAyah(); refresh(); }
-            @Override public void onSkipToPrevious() { App.I.audio.prevAyah(); refresh(); }
+            @Override public void onSkipToNext() { App.I.audio.nextSurah(); refresh(); }
+            @Override public void onSkipToPrevious() { App.I.audio.prevSurah(); refresh(); }
             @Override public void onStop() { App.I.audio.stop(); teardown(); }
         });
         session.setActive(true);
@@ -87,9 +87,9 @@ public class QuranService extends Service {
         } else if (ACTION_TOGGLE.equals(action)) {
             App.I.audio.toggle();
         } else if (ACTION_NEXT.equals(action)) {
-            App.I.audio.nextAyah();
+            App.I.audio.nextSurah();
         } else if (ACTION_PREV.equals(action)) {
-            App.I.audio.prevAyah();
+            App.I.audio.prevSurah();
         }
         if (!App.I.audio.isPlaying() && App.I.audio.surah() <= 0) {
             teardown();
@@ -188,10 +188,10 @@ public class QuranService extends Service {
                 .setProgress(Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false)
                 // Spotify's order, in NOOR colours: the first three are the ones the compact
                 // card shows, the heart and the close come after them.
-                .addAction(R.drawable.ic_med_prev_gold, "السابقة", action(ACTION_PREV))
+                .addAction(R.drawable.ic_med_prev_gold, "السورة السابقة", action(ACTION_PREV))
                 .addAction(playing ? R.drawable.ic_med_pause_gold : R.drawable.ic_med_play_gold,
                         playing ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
-                .addAction(R.drawable.ic_med_next_gold, "التالية", action(ACTION_NEXT))
+                .addAction(R.drawable.ic_med_next_gold, "السورة التالية", action(ACTION_NEXT))
                 .addAction(fav ? R.drawable.ic_heart_fill_gold : R.drawable.ic_heart_gold,
                         fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة", action(ACTION_FAV))
                 .addAction(R.drawable.ic_close_gold, "إغلاق", action(ACTION_STOP))

@@ -293,6 +293,15 @@ public class QuranAudio {
         syncNotification();
     }
 
+    /** The player moves surah by surah: next/previous start the neighbouring surah. */
+    public void nextSurah() {
+        if (surah < 114) play(surah + 1, 1);
+    }
+
+    public void prevSurah() {
+        if (surah > 1) play(surah - 1, 1);
+    }
+
     public void nextAyah() {
         int count = App.I.quran.surah(surah).ayahCount;
         if (ayah < count) seekToAyah(ayah + 1);
