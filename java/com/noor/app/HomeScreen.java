@@ -18,6 +18,7 @@ public class HomeScreen extends Screen {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView countdownText;
+    private android.text.TextPaint countPaint;
     private RingView ring;
     private TextView nextName, nextTime;
     private double[] times;
@@ -158,7 +159,7 @@ public class HomeScreen extends Screen {
         quick.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         quick.addView(soundToggle(), new LinearLayout.LayoutParams(dp(48), dp(48)));
         Space gap = new Space(c);
-        quick.addView(gap, new LinearLayout.LayoutParams(dp(14), dp(1)));
+        quick.addView(gap, new LinearLayout.LayoutParams(dp(18), dp(1)));
         quick.addView(themeToggle(), new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
@@ -188,10 +189,12 @@ public class HomeScreen extends Screen {
         final android.widget.ImageView btn = Ui.icon(c,
                 prefs.touchSound() ? R.drawable.ic_volume : R.drawable.ic_volume_off,
                 prefs.touchSound() ? Palette.gold : Ui.alpha(0xFFFFFFFF, 0.55f), 24);
-        // A circle drawn once, with its ripple clipped to that same circle.
-        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 24, c),
+        // A circle drawn once, with a 1dp edge so the two switches never read as one blob,
+        // and the ripple clipped to that same circle.
+        btn.setBackground(Ui.rippleDrawable(c,
+                Ui.bgStroke(Ui.alpha(0xFFFFFFFF, 0.10f), 24, Ui.alpha(0xFFFFFFFF, 0.22f), 1, c),
                 Ui.alpha(0xFFC9A227, 0.22f)));
-        btn.setPadding(dp(12), dp(12), dp(12), dp(12));
+        btn.setPadding(dp(13), dp(13), dp(13), dp(13));
         Ui.tapTarget(btn);
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -212,10 +215,11 @@ public class HomeScreen extends Screen {
         final android.widget.ImageView btn = Ui.icon(c,
                 dark ? R.drawable.ic_sun : R.drawable.ic_moon,
                 dark ? Palette.gold : Palette.goldDeep, 24);
-        // A circle drawn once, with its ripple clipped to that same circle.
-        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 24, c),
+        // Same circle, same 1dp edge, so the pair stays visually separate.
+        btn.setBackground(Ui.rippleDrawable(c,
+                Ui.bgStroke(Ui.alpha(0xFFFFFFFF, 0.10f), 24, Ui.alpha(0xFFFFFFFF, 0.22f), 1, c),
                 Ui.alpha(0xFFC9A227, 0.22f)));
-        btn.setPadding(dp(12), dp(12), dp(12), dp(12));
+        btn.setPadding(dp(13), dp(13), dp(13), dp(13));
         Ui.tapTarget(btn);
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -329,25 +333,36 @@ public class HomeScreen extends Screen {
         row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         FrameLayout ringBox = new FrameLayout(c);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(96), dp(96));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(dp(104), dp(104));
         rp.leftMargin = dp(10);
+        // The time is drawn inside the ring, so nothing in this box may clip it.
+        ringBox.setClipChildren(false);
+        ringBox.setClipToPadding(false);
         ring = new RingView(c);
         ringBox.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        LinearLayout ringTexts = Ui.col(c);
-        ringTexts.setGravity(Gravity.CENTER);
+
+        // "متبقي" rides above the exact centre; the time itself sits dead centre in the ring.
         TextView remain = Ui.t(c, "متبقي", 8.5f, Palette.textMuted, Fonts.ui(c));
         remain.setGravity(Gravity.CENTER);
         remain.setIncludeFontPadding(false);
-        countdownText = Ui.title(c, "--:--", 12.5f, Palette.text);
+        FrameLayout.LayoutParams rlp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.gravity = Gravity.CENTER;
+        ringBox.addView(remain, rlp);
+        remain.setTranslationY(-dp(17));
+
+        countdownText = Ui.title(c, "00:00:00", 11f, Palette.text);
         countdownText.setGravity(Gravity.CENTER);
-        countdownText.setSingleLine(true);
         countdownText.setIncludeFontPadding(false);
-        countdownText.setPadding(0, dp(3), 0, 0);
-        ringTexts.addView(remain);
-        ringTexts.addView(countdownText);
-        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        countdownText.setSingleLine(true);
+        countdownText.setEllipsize(null);
+        countdownText.setMaxLines(1);
+        countdownText.setHorizontallyScrolling(true);
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.gravity = Gravity.CENTER;
-        ringBox.addView(ringTexts, tlp);
+        ringBox.addView(countdownText, tlp);
+        countdownText.setTranslationY(dp(4));
         row.addView(ringBox, rp);
         card.addView(row);
 
@@ -690,6 +705,25 @@ public class HomeScreen extends Screen {
         });
     }
 
+    /**
+     * Sizes the countdown to the room inside the ring: the widest it can be without ever being
+     * clipped, whatever the length (00:05:09 up to 100:00:00).
+     */
+    private void fitCountdown(String txt) {
+        if (countdownText == null) return;
+        if (countPaint == null) countPaint = new android.text.TextPaint();
+        countPaint.set(countdownText.getPaint());
+        final android.text.TextPaint paint = countPaint;
+        float sizePx = FitText.fit(txt, dp(78), Ui.dpf(c, 13f), Ui.dpf(c, 7f),
+                new FitText.Measure() {
+                    @Override public float widthPx(String t, float px) {
+                        paint.setTextSize(px);
+                        return paint.measureText(t);
+                    }
+                });
+        countdownText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx);
+    }
+
     private void updateCountdown() {
         if (countdownText == null) return;
         long nowMs = System.currentTimeMillis();
@@ -709,8 +743,11 @@ public class HomeScreen extends Screen {
         long diff = targetMillis - nowMs;
         if (diff < 0) diff = 0;
         long totalSec = diff / 1000;
-        long hh = totalSec / 3600, mm = (totalSec % 3600) / 60, ss = totalSec % 60;
-        countdownText.setText((hh > 0 ? Ui.two((int) hh) + ":" : "") + Ui.two((int) mm) + ":" + Ui.two((int) ss));
+        String txt = TimeFmt.hms(totalSec);
+        if (!txt.equals(String.valueOf(countdownText.getText()))) {
+            countdownText.setText(txt);
+            fitCountdown(txt);
+        }
 
         long prevMs = previousMillis();
         long span = targetMillis - prevMs;
