@@ -65,6 +65,22 @@ public class Prefs {
     public boolean gpsAsked() { return gb("gpsAsked", false); }
     public void setGpsAsked(boolean v) { sb("gpsAsked", v); }
 
+    /** The page a reader stopped at in one story, kept per story and across restarts. */
+    public int storyPageOf(int storyId) { return gi("storyPage_" + storyId, 0); }
+
+    public void setStoryPageOf(int storyId, int page) {
+        if (storyId <= 0 || page < 0) return;
+        sp.edit().putInt("storyPage_" + storyId, page).apply();
+    }
+
+    /** The ayah the reader stopped at in one surah, kept per surah and across restarts. */
+    public int lastAyahOf(int surah) { return gi("lastAyah_" + surah, 0); }
+
+    public void setLastAyahOf(int surah, int ayah) {
+        if (surah <= 0 || ayah <= 0) return;
+        sp.edit().putInt("lastAyah_" + surah, ayah).apply();
+    }
+
     public int lastSurah() { return gi("lastSurah", 1); }
     public int lastAyah() { return gi("lastAyah", 1); }
     public void setLastRead(int s, int a) {

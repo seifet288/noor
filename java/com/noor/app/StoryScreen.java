@@ -25,6 +25,9 @@ public class StoryScreen extends Screen {
     protected View onCreate() {
         story = App.I.stories.get(storyId);
         if (story == null) story = App.I.stories.stories.get(0);
+        // Open where this reader left the story last time.
+        int saved = prefs.storyPageOf(storyId);
+        if (saved > 0 && saved < story.parts.length) page = saved;
 
         LinearLayout root = Ui.col(c);
         root.setBackgroundColor(Palette.bg);
@@ -127,6 +130,11 @@ public class StoryScreen extends Screen {
         if (p < 0) { Ui.toast(c, "أول صفحة"); return; }
         if (p >= story.parts.length) { Ui.toast(c, "آخر صفحة"); return; }
         page = p;
+        prefs.setStoryPageOf(storyId, page);
         render();
+    }
+
+    @Override public void onHide() {
+        prefs.setStoryPageOf(storyId, page);
     }
 }

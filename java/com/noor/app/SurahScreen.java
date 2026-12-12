@@ -148,7 +148,19 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                     lastUserScrollAt = System.currentTimeMillis();
                 }
             }
-            @Override public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {}
+            @Override public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {
+                int ayah = first - list.getHeaderViewsCount() + 1;
+                if (ayah < 1) ayah = 1;
+                if (ayah > ayahs.length) ayah = ayahs.length;
+                // Playback owns the position while it plays this surah; scrolling owns it otherwise.
+                if (App.I.audio.isPlaying() && App.I.audio.surah() == surah) return;
+                if (ayah != currentAyah) {
+                    currentAyah = ayah;
+                    if (posLabel != null) posLabel.setText(posText());
+                    prefs.setLastAyahOf(surah, ayah);
+                    prefs.setLastRead(surah, ayah);
+                }
+            }
         });
 
         audioBar = buildAudioBar();
@@ -186,14 +198,18 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
             audioLabel.setText("الآية " + playingAyah);
             hiPos = playingAyah - 1;
         }
-        if (startAyah > 1) list.post(new Runnable() {
-            @Override public void run() {
-                int pos = startAyah - 1 + list.getHeaderViewsCount();
-                int offset = Math.max(0, (list.getHeight() - dp(120)) / 2);
-                list.setSelectionFromTop(pos, offset);
-            }
-        });
-        currentAyah = Math.max(1, startAyah);
+        // Where to open: an explicit target (search result, continue card, playback) wins;
+        // otherwise the ayah this reader stopped at in this surah.
+        currentAyah = openingAyah();
+        if (currentAyah > 1) {
+            list.post(new Runnable() {
+                @Override public void run() {
+                    centerNow(currentAyah);
+                    if (posLabel != null) posLabel.setText(posText());
+                }
+            });
+        }
+        prefs.setLastAyahOf(surah, currentAyah);
         prefs.setLastRead(surah, currentAyah);
         return root;
     }
@@ -267,6 +283,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                         currentAyah = ayah;
                         if (posLabel != null) posLabel.setText(posText());
                         prefs.setLastRead(surah, ayah);
+                        prefs.setLastAyahOf(surah, ayah);
                         if (App.I.audio.isPlaying()) App.I.audio.play(surah, ayah);
                         centerNow(ayah);
                         list.setTranslationX(dir * w * 0.30f);
@@ -287,6 +304,17 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         if (f != null && f.getHeight() > 0) rowH = f.getHeight();
         int offset = Math.max(0, (list.getHeight() - rowH) / 2);
         list.setSelectionFromTop(pos, offset);
+    }
+
+    /** Explicit target first, then the remembered ayah of this surah, then the top. */
+    private int openingAyah() {
+        if (startAyah > 1) return Math.min(startAyah, ayahs.length);
+        if (App.I.audio.isPlaying() && App.I.audio.surah() == surah) {
+            return Math.max(1, Math.min(App.I.audio.ayah(), ayahs.length));
+        }
+        int saved = prefs.lastAyahOf(surah);
+        if (saved > 0) return Math.max(1, Math.min(saved, ayahs.length));
+        return 1;
     }
 
     private View ayahView(int position) {
@@ -481,6 +509,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
             @Override public void run() { centerOn(a); }
         });
         prefs.setLastRead(s, a);
+        prefs.setLastAyahOf(s, a);
     }
 
     @Override public void onPlayingChanged(boolean playing) {
@@ -501,5 +530,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
     @Override public void onHide() {
         App.I.audio.setListener(null);
+        // Leaving the surah keeps the place, even when the app is closed from the recents list.
+        prefs.setLastAyahOf(surah, Math.max(1, currentAyah));
+        prefs.setLastRead(surah, Math.max(1, currentAyah));
     }
 }
