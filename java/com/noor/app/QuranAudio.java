@@ -12,39 +12,10 @@ import android.os.Looper;
  */
 public class QuranAudio {
 
-    public static final String[] RECITERS = {
-            "عبد الباسط عبد الصمد (مرتل)",
-            "محمود خليل الحصري",
-            "مشاري راشد العفاسي",
-            "محمد صديق المنشاوي (مرتل)",
-            "ماهر المعيقلي",
-            "محمد أيوب",
-            "علي الحذيفي",
-            "ناصر القطامي",
-            "ياسر سلامة",
-            "صلاح بو خاطر",
-            "علي حجاج السويسي",
-            "أحمد بن علي العجمي"
-    };
+    /** Display names, kept as an array because the picker and the notification read it. */
+    public static final String[] RECITERS = Reciters.names();
 
-    public static final String[] DIRS = {
-            "Abdul_Basit_Murattal_192kbps",
-            "Husary_128kbps",
-            "Alafasy_128kbps",
-            "Minshawy_Murattal_128kbps",
-            "MaherAlMuaiqly128kbps",
-            "Muhammad_Ayoub_128kbps",
-            "Hudhaify_128kbps",
-            "Nasser_Alqatami_128kbps",
-            "Yaser_Salamah_128kbps",
-            "Salaah_AbdulRahman_Bukhatir_128kbps",
-            "Ali_Hajjaj_AlSuesy_128kbps",
-            "ahmed_ibn_ali_al_ajamy_128kbps"
-    };
-
-    /** Quran.com chapter-recitation id per reciter; 7 is Mishari al-Afasy, our default. */
-    private static final int[] CHAPTER_IDS = {2, 6, 7, 9, 7, 7, 7, 7, 7, 7, 7, 7};
-
+    public static final String[] DIRS = Reciters.ayahDirs();
 
     public interface Listener {
         void onAyahChanged(int surah, int ayah);
@@ -59,6 +30,8 @@ public class QuranAudio {
     private int reciterIdx = 2;
     /** PlaybackFlow.REPEAT_OFF / REPEAT_AYAH / REPEAT_SURAH. */
     private int repeatMode = 0;
+    /** True while playing one ayah file at a time, for reciters with no chapter recording. */
+    private boolean perAyah;
     private boolean playing;
     /** True while the timing table (and the stream address) is being fetched. */
     private boolean preparing;
@@ -99,10 +72,9 @@ public class QuranAudio {
 
     public boolean isPreparing() { return preparing; }
 
-    public int chapterId() {
-        int i = Math.max(0, Math.min(CHAPTER_IDS.length - 1, reciterIdx));
-        return CHAPTER_IDS[i];
-    }
+    public int chapterId() { return Reciters.get(reciterIdx).chapterId; }
+
+    public boolean perAyah() { return perAyah; }
 
     /** Playhead inside the surah, for the notification and the highlight. */
     public int position() {
@@ -120,10 +92,7 @@ public class QuranAudio {
 
     /** Single-ayah address, used only when the surah stream cannot be prepared at all. */
     public static String ayahUrl(int surah, int ayah, int reciterIdx) {
-        String dir = DIRS[Math.max(0, Math.min(DIRS.length - 1, reciterIdx))];
-        String s = surah < 10 ? "00" + surah : (surah < 100 ? "0" + surah : "" + surah);
-        String a = ayah < 10 ? "00" + ayah : (ayah < 100 ? "0" + ayah : "" + ayah);
-        return "https://everyayah.com/data/" + dir + "/" + s + a + ".mp3";
+        return Reciters.ayahUrl(reciterIdx, surah, ayah);
     }
 
     /** Kept for older call sites. */
@@ -132,6 +101,13 @@ public class QuranAudio {
     // ---- playback ----------------------------------------------------------------------
 
     public void play(int s, int a) {
+        if (perAyah) {
+            surah = s;
+            ayah = Math.max(1, a);
+            triedFallback = false;
+            open();
+            return;
+        }
         if (s == surah && mp != null && !preparing) { seekToAyah(a); return; }
         surah = s;
         ayah = Math.max(1, a);
@@ -143,6 +119,15 @@ public class QuranAudio {
         stopInternal(false);
         preparing = true;
         if (listener != null) listener.onPlayingChanged(true);
+        if (!Reciters.hasTimings(reciterIdx)) {
+            // No chapter recording for this reciter: stream it ayah by ayah, which needs no
+            // timing table and still highlights exactly.
+            perAyah = true;
+            timings = null;
+            startStream(Reciters.ayahUrl(reciterIdx, surah, ayah), 0);
+            return;
+        }
+        perAyah = false;
         final int chapter = chapterId();
         SurahTimings cached = SurahTimings.cached(App.I, chapter, surah);
         if (cached != null && cached.url != null && cached.url.length() > 0) {
@@ -177,7 +162,8 @@ public class QuranAudio {
         }
         triedFallback = true;
         timings = null;
-        startStream(ayahUrl(surah, ayah, reciterIdx), 0);
+        perAyah = true;
+        startStream(Reciters.ayahUrl(reciterIdx, surah, ayah), 0);
     }
 
     private void startStream(String address, final int startAyah) {
@@ -210,6 +196,7 @@ public class QuranAudio {
                     playing = false;
                     h.removeCallbacks(tick);
                     if (listener != null) listener.onPlayingChanged(false);
+                    if (perAyah) { finishedAyah(); return; }
                     // Repeat, move on, or stop: the rule lives in PlaybackFlow so the tests can
                     // drive every branch.
                     boolean autoNext = true;
@@ -280,7 +267,16 @@ public class QuranAudio {
     /** Moves to one ayah inside the same surah, without stopping the stream. */
     public void seekToAyah(int a) {
         int count = App.I.quran.surah(surah).ayahCount;
-        ayah = Math.max(1, Math.min(a, count));
+        int target = Math.max(1, Math.min(a, count));
+        if (perAyah) {
+            // One file per ayah: a different ayah means a different file.
+            if (target != ayah) { play(surah, target); return; }
+            seekTo(0);
+            if (listener != null) listener.onAyahChanged(surah, ayah);
+            syncNotification();
+            return;
+        }
+        ayah = target;
         if (mp != null && timings != null) {
             try { mp.seekTo(timings.startOf(ayah)); } catch (Throwable ignored) { }
         }
@@ -307,6 +303,19 @@ public class QuranAudio {
 
     /** ±10 seconds without leaving the surah. */
     public void skip(int deltaMs) { seekTo(position() + deltaMs); }
+
+    /** The end of one ayah file: repeat it, play the next ayah, or finish the surah. */
+    private void finishedAyah() {
+        boolean autoNext = true;
+        try { autoNext = App.I.prefs.autoNextSurah(); } catch (Throwable ignored) { }
+        if (repeatMode == PlaybackFlow.REPEAT_AYAH) { play(surah, ayah); return; }
+        int count = 1;
+        try { count = Math.max(1, App.I.quran.surah(surah).ayahCount); } catch (Throwable ignored) { }
+        if (ayah < count) { play(surah, ayah + 1); return; }
+        if (repeatMode == PlaybackFlow.REPEAT_SURAH) { play(surah, 1); return; }
+        if (autoNext && surah < 114) { play(surah + 1, 1); return; }
+        try { QuranService.hide(App.I); } catch (Exception ignored) { }
+    }
 
     public void nextSurah() {
         if (surah < 114) play(surah + 1, 1);

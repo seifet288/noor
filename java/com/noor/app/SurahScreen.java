@@ -34,6 +34,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     /** The swipe-to-jump player card and the "where you would land" hint it shows. */
     private SwipeSeekLayout swipeCard;
     private TextView dragHint;
+    /** The reciter line under the surah name in the player. */
+    private TextView reciterLabel;
     /** The repeat button that sits where the speed badge used to be. */
     private android.widget.ImageView repeatBtn;
     private int hiPos = -1;
@@ -487,9 +489,9 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         LinearLayout texts = Ui.col(c);
         texts.setPadding(dp(12), 0, 0, 0);
         audioLabel = Ui.t(c, "", 12.5f, 0xFFFBF7EC, Fonts.ui(c));
-        TextView sub = Ui.t(c, QuranAudio.RECITERS[App.I.prefs.reciter()], 10, Ui.alpha(0xFFFFFFFF, 0.6f), Fonts.ui(c));
+        reciterLabel = Ui.t(c, QuranAudio.RECITERS[App.I.prefs.reciter()], 10, Ui.alpha(0xFFFFFFFF, 0.6f), Fonts.ui(c));
         texts.addView(audioLabel);
-        texts.addView(sub);
+        texts.addView(reciterLabel);
         top.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         // repeat, in the corner the speed badge used to take: tap cycles the three states,
@@ -677,6 +679,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
     private void startPlay(int ayah) {
         App.I.audio.setReciter(prefs.reciter());
+        if (reciterLabel != null) reciterLabel.setText(QuranAudio.RECITERS[Math.max(0, Math.min(QuranAudio.RECITERS.length - 1, prefs.reciter()))]);
         App.I.audio.setRepeatMode(prefs.repeatMode());
         audioBar.setVisibility(View.VISIBLE);
         audioLabel.setText("سورة " + App.I.quran.surah(surah).name);
@@ -687,16 +690,28 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         Ui.dialog(c).setTitle("اختر القارئ")
                 .setSingleChoiceItems(QuranAudio.RECITERS, prefs.reciter(), new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface d, int which) {
-                        prefs.setReciter(which);
-                        App.I.audio.setReciter(which);
-                        if (App.I.audio.isPlaying()) {
-                            App.I.audio.stop();
-                            startPlay(App.I.audio.ayah());
-                        }
+                        applyReciter(which);
                         d.dismiss();
-                        Ui.toast(c, "القارئ: " + QuranAudio.RECITERS[which]);
                     }
                 }).show();
+    }
+
+    /**
+     * One place for changing the reciter: the stored choice, the player's source, the name on the
+     * player and the notification all move together, and a stream that is playing restarts on the
+     * new reciter from the same ayah.
+     */
+    private void applyReciter(int which) {
+        int at = Math.max(1, currentAyah);
+        boolean wasPlaying = App.I.audio.isPlaying() || App.I.audio.isPreparing();
+        prefs.setReciter(which);
+        App.I.audio.setReciter(which);
+        if (reciterLabel != null) reciterLabel.setText(QuranAudio.RECITERS[Math.max(0, Math.min(QuranAudio.RECITERS.length - 1, which))]);
+        if (wasPlaying) {
+            App.I.audio.stop();
+            startPlay(at);
+        }
+        Ui.toast(c, "القارئ: " + QuranAudio.RECITERS[Math.max(0, Math.min(QuranAudio.RECITERS.length - 1, which))]);
     }
 
     private void showActions(final int ayah) {

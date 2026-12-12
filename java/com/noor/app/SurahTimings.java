@@ -28,20 +28,8 @@ public final class SurahTimings {
 
     private SurahTimings() { }
 
-    /** Streaming URL of the whole surah; MediaPlayer buffers it, nothing is saved to storage. */
-    public static String audioUrl(int chapterId, int surah) {
-        return "https://download.quranicaudio.com/qdc/" + dirOf(chapterId) + "/" + surah + ".mp3";
-    }
-
-    /** QuranicAudio folder for each chapter recitation id we support. */
-    private static String dirOf(int chapterId) {
-        switch (chapterId) {
-            case 2: return "abdul_basit_murattal";
-            case 6: return "husary";
-            case 9: return "minshawy_murattal";
-            default: return "mishari_al_afasy/murattal";
-        }
-    }
+    // The streaming URL is not guessed here: the Quran.com response carries the exact
+    // audio_url for the reciter and surah, and that is what the player opens.
 
     public int count() { return from.length; }
 
