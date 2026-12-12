@@ -29,6 +29,8 @@ public class QuranService extends Service {
     public static final String ACTION_PREV = "com.noor.app.QURAN_PREV";
     public static final String ACTION_STOP = "com.noor.app.QURAN_STOP";
     public static final String ACTION_FAV = "com.noor.app.QURAN_FAV";
+    public static final String ACTION_BACK10 = "com.noor.app.QURAN_BACK10";
+    public static final String ACTION_FWD10 = "com.noor.app.QURAN_FWD10";
 
     private static final String CHANNEL = "quran_playback";
     private static final int NOTIF_ID = 4203;
@@ -93,6 +95,10 @@ public class QuranService extends Service {
             App.I.audio.nextSurah();
         } else if (ACTION_PREV.equals(action)) {
             App.I.audio.prevSurah();
+        } else if (ACTION_BACK10.equals(action)) {
+            App.I.audio.skip(-10000);
+        } else if (ACTION_FWD10.equals(action)) {
+            App.I.audio.skip(10000);
         }
         if (!App.I.audio.isPlaying() && App.I.audio.surah() <= 0) {
             teardown();
@@ -142,7 +148,8 @@ public class QuranService extends Service {
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                         | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
                         | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP
-                        | PlaybackState.ACTION_SEEK_TO)
+                        | PlaybackState.ACTION_SEEK_TO
+                        | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD)
                 .setState(a.isPlaying() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                         posMs, a.isPlaying() ? 1f : 0f, android.os.SystemClock.elapsedRealtime())
                 .build());
@@ -190,17 +197,20 @@ public class QuranService extends Service {
                 .setColorized(true)
                 .setLargeIcon(art())
                 .setProgress(Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false)
-                // Action order: close, previous surah, play/pause, next surah. The compact card
-                // shows close + play/pause + next (indices 0, 2, 3). The ±10s buttons live in
-                // the in-app player only, by Saif's call.
+                // Action order: close, back 10s, previous surah, play/pause, next surah, forward
+                // 10s. The compact card shows close + play/pause + next (indices 0, 3, 4). A
+                // notification draws five actions at most, so the sixth rides on the session's
+                // rewind/fast-forward, which is what the system media card shows on Android 13+.
                 .addAction(R.drawable.ic_close_gold, "إغلاق", action(ACTION_STOP))
+                .addAction(R.drawable.ic_med_back10_gold, "رجوع ١٠ ثواني", action(ACTION_BACK10))
                 .addAction(R.drawable.ic_med_prev_gold, "السورة السابقة", action(ACTION_PREV))
                 .addAction(playing ? R.drawable.ic_med_pause_gold : R.drawable.ic_med_play_gold,
                         playing ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
                 .addAction(R.drawable.ic_med_next_gold, "السورة التالية", action(ACTION_NEXT))
+                .addAction(R.drawable.ic_med_fwd10_gold, "تقديم ١٠ ثواني", action(ACTION_FWD10))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
-                        .setShowActionsInCompactView(0, 2, 3));
+                        .setShowActionsInCompactView(0, 3, 4));
         return b.build();
     }
 

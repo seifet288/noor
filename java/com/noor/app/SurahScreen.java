@@ -31,6 +31,9 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     private TextView seekElapsed, seekTotal;
     private Runnable playerTick;
     private boolean seeking;
+    /** The swipe-to-jump player card and the "where you would land" hint it shows. */
+    private SwipeSeekLayout swipeCard;
+    private TextView dragHint;
     private int hiPos = -1;
     private int pendingHi = -1;
     private long lastUserScrollAt;
@@ -454,7 +457,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
     /** The player: close, surah name, ±10s and ayah steps, and a draggable seek bar. */
     private LinearLayout buildAudioBar() {
-        LinearLayout card = Ui.col(c);
+        final SwipeSeekLayout card = new SwipeSeekLayout(c);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         card.setBackground(Ui.gradient3(Palette.primary, Palette.primaryDeep, Palette.primary, 0, c));
         card.setPadding(dp(14), dp(10), dp(14), dp(10));
         card.setVisibility(View.GONE);
@@ -533,7 +537,25 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         seekRow.addView(seekBar, slp);
         seekTotal = Ui.t(c, "0:00", 10, Ui.alpha(0xFFFFFFFF, 0.75f), Fonts.ui(c));
         seekRow.addView(seekTotal);
+
+        // The hint that follows the finger while the card itself is being swiped.
+        dragHint = Ui.t(c, "", 12, Palette.gold, Fonts.uiBold(c));
+        dragHint.setGravity(Gravity.CENTER);
+        dragHint.setVisibility(View.GONE);
+        dragHint.setPadding(0, dp(2), 0, dp(2));
+        card.addView(dragHint);
         card.addView(seekRow);
+
+        swipeCard = card;
+        card.setIgnore(seekBar);
+        card.setListener(new SwipeSeekLayout.Listener() {
+            @Override public void onSwipePreview(int deltaMs) { showDragHint(deltaMs); }
+            @Override public void onSwipeCommit(int deltaMs) {
+                hideDragHint();
+                if (deltaMs != 0) App.I.audio.skip(deltaMs);
+            }
+            @Override public void onSwipeCancel() { hideDragHint(); }
+        });
 
         seekBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
@@ -573,6 +595,22 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     }
 
     /** Keeps the seek bar and the two time labels on the playhead while the bar is visible. */
+    /** While a swipe is in progress: how far it moves and the time it would land on. */
+    private void showDragHint(int deltaMs) {
+        if (dragHint == null) return;
+        int dur = App.I.audio.duration();
+        int target = Math.max(0, App.I.audio.position() + deltaMs);
+        if (dur > 0 && target > dur) target = dur;
+        String sign = deltaMs >= 0 ? "+" : "−";
+        dragHint.setText(sign + QuranAudio.clock(Math.abs(deltaMs)) + "   ·   " + QuranAudio.clock(target));
+        dragHint.setVisibility(View.VISIBLE);
+        seekElapsed.setText(QuranAudio.clock(target));
+    }
+
+    private void hideDragHint() {
+        if (dragHint != null) dragHint.setVisibility(View.GONE);
+    }
+
     private void startPlayerTicker() {
         final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
         playerTick = new Runnable() {
