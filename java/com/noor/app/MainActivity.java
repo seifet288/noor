@@ -275,6 +275,23 @@ public class MainActivity extends Activity {
         updateNav();
     }
 
+    /** Removes a screen view that is no longer the top of the stack; safe to call twice. */
+    private Runnable detach(final View gone) {
+        return new Runnable() {
+            @Override public void run() {
+                // If the user pressed back while this fade-out was still running the view is
+                // on top again: never remove it, or the host is left blank.
+                if (!stack.isEmpty() && stack.get(stack.size() - 1).view() == gone) {
+                    gone.setAlpha(1f);
+                    gone.setClickable(true);
+                    gone.setEnabled(true);
+                    return;
+                }
+                if (gone.getParent() instanceof ViewGroup) ((ViewGroup) gone.getParent()).removeView(gone);
+            }
+        };
+    }
+
     private void show(final Screen s, boolean animate) {
         View v = s.view();
         if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
@@ -289,18 +306,14 @@ public class MainActivity extends Activity {
             View child = host.getChildAt(i);
             if (child != v) {
                 final View gone = child;
+                // A fading screen must never eat touches while it is still attached: a
+                // leftover invisible layer was leaving the app unresponsive until a gesture.
+                gone.setClickable(false);
+                gone.setEnabled(false);
                 // A directional push carries the old screen out the other side.
-                gone.animate().alpha(0f).translationX(-slideIn).setDuration(200).withEndAction(new Runnable() {
-                    @Override public void run() {
-                        // If the user pressed back while this fade-out was still running the
-                        // view is on top again: never remove it, or the host is left blank.
-                        if (!stack.isEmpty() && stack.get(stack.size() - 1).view() == gone) {
-                            gone.setAlpha(1f);
-                            return;
-                        }
-                        if (gone.getParent() instanceof ViewGroup) ((ViewGroup) gone.getParent()).removeView(gone);
-                    }
-                }).start();
+                gone.animate().alpha(0f).translationX(-slideIn).setDuration(200)
+                        .withEndAction(detach(gone)).start();
+                host.postDelayed(detach(gone), 320);
             }
         }
         s.onShow();
