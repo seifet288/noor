@@ -36,6 +36,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     private TextView posLabel;
     /** True until the opening position is applied, so the first layout cannot overwrite it. */
     private boolean restoring;
+    /** True while a nav tap is moving the list, so the scroll callback cannot rewrite the position. */
+    private boolean programmatic;
 
     public SurahScreen(MainActivity a, int surah, int ayah) {
         super(a);
@@ -155,7 +157,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 if (ayah < 1) ayah = 1;
                 if (ayah > ayahs.length) ayah = ayahs.length;
                 // Playback owns the position while it plays this surah; scrolling owns it otherwise.
-                if (restoring) return;
+                if (restoring || programmatic) return;
                 if (App.I.audio.isPlaying() && App.I.audio.surah() == surah) return;
                 if (ayah != currentAyah) {
                     currentAyah = ayah;
@@ -260,25 +262,23 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     /** Next/previous: one ayah at a time, rolling into the neighbouring surah at the edges. */
     private void step(int delta) {
         int count = ayahs.length;
-        int from = currentAyah < 1 ? 1 : Math.min(currentAyah, count);
-        int target = from + delta;
-        if (target < 1) {
-            if (surah > 1) {
-                act.replace(new SurahScreen(act, surah - 1, App.I.quran.surah(surah - 1).ayahCount), -1);
+        if (Nav.leavesSurah(currentAyah, delta, count)) {
+            if (delta < 0) {
+                if (surah > 1) {
+                    act.replace(new SurahScreen(act, surah - 1, App.I.quran.surah(surah - 1).ayahCount), -1);
+                } else {
+                    Ui.toast(c, "دي أول سورة");
+                }
             } else {
-                Ui.toast(c, "دي أول سورة");
+                if (surah < 114) {
+                    act.replace(new SurahScreen(act, surah + 1, 1), 1);
+                } else {
+                    Ui.toast(c, "دي آخر سورة");
+                }
             }
             return;
         }
-        if (target > count) {
-            if (surah < 114) {
-                act.replace(new SurahScreen(act, surah + 1, 1), 1);
-            } else {
-                Ui.toast(c, "دي آخر سورة");
-            }
-            return;
-        }
-        goTo(target);
+        goTo(Nav.target(currentAyah, delta, count));
     }
 
     /**
@@ -297,6 +297,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
             if (App.I.audio.isPlaying() && App.I.audio.surah() == surah) App.I.audio.play(surah, ayah);
         } catch (Throwable ignored) { }
         if (list == null) return;
+        programmatic = true;
         final int pos = ayah - 1 + list.getHeaderViewsCount();
         list.setSelection(pos);
         list.post(new Runnable() {
@@ -304,6 +305,9 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 try { list.smoothScrollToPosition(pos); } catch (Throwable ignored) { }
             }
         });
+        list.postDelayed(new Runnable() {
+            @Override public void run() { programmatic = false; }
+        }, 600L);
         list.animate().cancel();
         list.setAlpha(0.35f);
         list.animate().alpha(1f).setDuration(220).start();
@@ -422,6 +426,24 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         bar.setPadding(dp(16), dp(12), dp(16), dp(12));
         bar.setVisibility(View.GONE);
 
+        // Close: first in the row, so it sits at the far edge of the player and cannot be
+        // squeezed off screen by the text in the middle.
+        android.widget.ImageView close = Ui.icon(c, R.drawable.ic_close, Palette.onPrimary, 18);
+        close.setBackground(Ui.rippleDrawable(c, Ui.bg(Palette.gold, 22, c), Ui.alpha(0xFFFFFFFF, 0.3f)));
+        close.setPadding(dp(11), dp(11), dp(11), dp(11));
+        Ui.tapTarget(close);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                // The X clears the player completely: sound off, bar gone, highlight cleared.
+                App.I.audio.stop();
+                audioBar.setVisibility(View.GONE);
+                playingAyah = -1;
+                hiPos = -1;
+                if (adapter != null) adapter.notifyDataSetChanged();
+            }
+        });
+        bar.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
         playIcon = Ui.icon(c, R.drawable.ic_pause, Palette.gold, 22);
         playIcon.setPadding(dp(4), dp(4), dp(4), dp(4));
         Ui.tapTarget(playIcon);
@@ -453,22 +475,6 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         });
         bar.addView(speedChip);
 
-        android.widget.ImageView close = Ui.icon(c, R.drawable.ic_close, 0xFFFFFFFF, 18);
-        close.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.16f), 20, c),
-                Ui.alpha(0xFFFFFFFF, 0.25f)));
-        close.setPadding(dp(12), dp(12), dp(12), dp(12));
-        Ui.tapTarget(close);
-        close.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                // The X clears the player completely: sound off, bar gone, highlight cleared.
-                App.I.audio.stop();
-                audioBar.setVisibility(View.GONE);
-                playingAyah = -1;
-                hiPos = -1;
-                if (adapter != null) adapter.notifyDataSetChanged();
-            }
-        });
-        bar.addView(close);
         return bar;
     }
 

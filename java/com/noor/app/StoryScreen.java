@@ -66,13 +66,12 @@ public class StoryScreen extends Screen {
         root.addView(Ui.divider(c));
 
         scroller = new ScrollView(c);
-        // white bold story text needs a dark reading surface in both themes
-        scroller.setBackgroundColor(0xFF0E1A1D);
+        scroller.setBackgroundColor(Palette.page);
         scroller.setClipToPadding(false);
         root.addView(scroller, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         bodyBox = Ui.col(c);
-        bodyBox.setBackgroundColor(0xFF0E1A1D);
+        bodyBox.setBackgroundColor(Palette.page);
         bodyBox.setPadding(dp(20), dp(18), dp(20), dp(24));
         scroller.addView(bodyBox);
 
@@ -91,8 +90,8 @@ public class StoryScreen extends Screen {
         pageLabel = Ui.t(c, "", 11.5f, Palette.textMuted, Fonts.ui(c));
         pageLabel.setGravity(Gravity.CENTER);
         pager.addView(pageLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView next = Ui.title(c, "التالي", 12.5f, 0xFFFFFFFF);
-        next.setBackground(Ui.ripple(c, Palette.primary, 14, Ui.alpha(0xFFFFFFFF, 0.2f)));
+        TextView next = Ui.title(c, "التالي", 12.5f, Palette.onPrimary);
+        next.setBackground(Ui.ripple(c, Palette.primary, 14, Ui.alpha(Palette.onPrimary, 0.2f)));
         next.setPadding(dp(16), dp(9), dp(16), dp(9));
         Ui.tapTarget(next);
         next.setOnClickListener(new View.OnClickListener() {
@@ -109,12 +108,12 @@ public class StoryScreen extends Screen {
         bodyBox.removeAllViews();
 
         // title and text on the same page: title above with clear spacing, text flows under it
-        TextView head = Ui.title(c, story.title, 20f, 0xFFFFFFFF);
+        TextView head = Ui.title(c, story.title, 20f, Palette.pageText);
         head.setTypeface(Fonts.story(c));
         head.setLineSpacing(Ui.dpf(c, 4), 1.05f);
         bodyBox.addView(head);
 
-        TextView body = Ui.t(c, story.parts[page], 17.5f, 0xFFEDF2EF, Fonts.story(c));
+        TextView body = Ui.t(c, story.parts[page], 17.5f, Palette.pageText, Fonts.story(c));
         body.setLineSpacing(Ui.dpf(c, 12), 1.06f);
         body.setPadding(0, dp(16), 0, 0);
         bodyBox.addView(body);
