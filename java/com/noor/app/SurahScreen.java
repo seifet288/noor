@@ -492,31 +492,28 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         texts.addView(sub);
         top.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        card.addView(top);
-
-        // controls: repeat, previous ayah, play/pause, next ayah. Jumping through the surah is
-        // done by swiping the card or dragging the bar; the ±10s buttons are gone.
-        LinearLayout ctrl = Ui.row(c);
-        ctrl.setGravity(Gravity.CENTER);
-        ctrl.setPadding(0, dp(8), 0, dp(2));
+        // repeat, in the corner the speed badge used to take: tap cycles the three states,
+        // a long press opens them as a list.
         repeatBtn = Ui.icon(c, repeatIcon(prefs.repeatMode()), 0xFFFBF7EC, 20);
         repeatBtn.setBackground(Ui.rippleDrawable(c,
                 Ui.bg(Ui.alpha(0xFFFFFFFF, 0.14f), 20, c), Ui.alpha(0xFFFFFFFF, 0.26f)));
         repeatBtn.setPadding(dp(9), dp(9), dp(9), dp(9));
         Ui.tapTarget(repeatBtn);
         repeatBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                int mode = PlaybackFlow.cycle(prefs.repeatMode());
-                prefs.setRepeatMode(mode);
-                App.I.audio.setRepeatMode(mode);
-                repeatBtn.setImageResource(repeatIcon(mode));
-                Ui.toast(c, PlaybackFlow.label(mode));
-            }
+            @Override public void onClick(View v) { setRepeat(PlaybackFlow.cycle(prefs.repeatMode())); }
         });
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(dp(40), dp(40));
-        rlp.leftMargin = dp(10);
-        rlp.rightMargin = dp(10);
-        ctrl.addView(repeatBtn, rlp);
+        repeatBtn.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) { chooseRepeat(); return true; }
+        });
+        top.addView(repeatBtn, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+        card.addView(top);
+
+        // controls: previous ayah, play/pause, next ayah. Jumping through the surah is done by
+        // swiping the card or dragging the bar; there are no ±10s buttons anywhere.
+        LinearLayout ctrl = Ui.row(c);
+        ctrl.setGravity(Gravity.CENTER);
+        ctrl.setPadding(0, dp(8), 0, dp(2));
         ctrl.addView(ctrlButton("", R.drawable.ic_med_prev, new Runnable() {
             @Override public void run() { App.I.audio.prevAyah(); }
         }));
@@ -643,6 +640,33 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
             }
         };
         h.post(playerTick);
+    }
+
+    /** Applies a repeat mode everywhere: the stored value, the player, the button's icon. */
+    private void setRepeat(int mode) {
+        prefs.setRepeatMode(mode);
+        App.I.audio.setRepeatMode(mode);
+        if (repeatBtn != null) repeatBtn.setImageResource(repeatIcon(mode));
+        Ui.toast(c, PlaybackFlow.label(mode));
+    }
+
+    /** Long press on the repeat button: the three states as a list instead of a cycle. */
+    private void chooseRepeat() {
+        final String[] labels = {PlaybackFlow.label(PlaybackFlow.REPEAT_OFF),
+                PlaybackFlow.label(PlaybackFlow.REPEAT_SURAH),
+                PlaybackFlow.label(PlaybackFlow.REPEAT_AYAH)};
+        int checked = prefs.repeatMode() == PlaybackFlow.REPEAT_SURAH ? 1
+                : prefs.repeatMode() == PlaybackFlow.REPEAT_AYAH ? 2 : 0;
+        Ui.dialog(c).setTitle("التكرار")
+                .setSingleChoiceItems(labels, checked, new android.content.DialogInterface.OnClickListener() {
+                    @Override public void onClick(android.content.DialogInterface d, int which) {
+                        setRepeat(which == 1 ? PlaybackFlow.REPEAT_SURAH
+                                : which == 2 ? PlaybackFlow.REPEAT_AYAH : PlaybackFlow.REPEAT_OFF);
+                        d.dismiss();
+                    }
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
     }
 
     private int repeatIcon(int mode) {
