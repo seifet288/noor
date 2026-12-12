@@ -49,7 +49,8 @@ public class App extends Application {
 
     /** Called whenever the app comes to the front, so the home card is never stale for long. */
     public void checkForUpdateOnOpen() {
-        if (System.currentTimeMillis() - prefs.updateCheckedAt() < 3600L * 1000L) {
+        long now = System.currentTimeMillis();
+        if (!UpdateLogic.shouldRecheck(prefs.updateCheckedAt(), now, UpdateLogic.OPEN_RECHECK_MS)) {
             notifyUpdateListeners();
             return;
         }
@@ -83,26 +84,35 @@ public class App extends Application {
     private void runUpdateCheck() {
         UpdateChecker.check(this, new UpdateChecker.Callback() {
             @Override public void onResult(UpdateChecker.Info info, boolean newer, String error) {
-                if (info == null) return;
-                long t = System.currentTimeMillis();
-                prefs.setUpdateCheckedAt(t);
-                prefs.setUpdateInfo(newer ? info.versionCode : 0, newer ? info.versionName : "");
-                if (!newer) {
-                    // already on the newest build: the banner and the reminder start over
-                    prefs.setUpdateNotifiedCode(0);
-                    prefs.setUpdateNotifiedAt(0L);
-                    notifyUpdateListeners();
-                    return;
-                }
-                if (UpdateLogic.shouldNotify(info.versionCode, installedVersionCode(),
-                        prefs.updateNotifiedCode(), prefs.updateNotifiedAt(), t)) {
-                    Notifications.showUpdate(App.this, info.versionName, info.versionCode);
-                    prefs.setUpdateNotifiedCode(info.versionCode);
-                    prefs.setUpdateNotifiedAt(t);
-                }
-                notifyUpdateListeners();
+                saveUpdateResult(info, newer);
             }
         });
+    }
+
+    /**
+     * The one place a check result is stored, whether it came from the background check or from the
+     * button on the update screen, so the home card and that screen can never disagree.
+     */
+    public void saveUpdateResult(UpdateChecker.Info info, boolean newer) {
+        if (info == null) return;
+        long t = System.currentTimeMillis();
+        prefs.setUpdateCheckedAt(t);
+        prefs.setUpdateInfo(UpdateLogic.savedCode(info.versionCode, installedVersionCode()),
+                newer ? info.versionName : "");
+        if (!newer) {
+            // already on the newest build: the banner and the reminder start over
+            prefs.setUpdateNotifiedCode(0);
+            prefs.setUpdateNotifiedAt(0L);
+            notifyUpdateListeners();
+            return;
+        }
+        if (UpdateLogic.shouldNotify(info.versionCode, installedVersionCode(),
+                prefs.updateNotifiedCode(), prefs.updateNotifiedAt(), t)) {
+            Notifications.showUpdate(this, info.versionName, info.versionCode);
+            prefs.setUpdateNotifiedCode(info.versionCode);
+            prefs.setUpdateNotifiedAt(t);
+        }
+        notifyUpdateListeners();
     }
 
     /** The versionCode of the build that is actually installed, or 0 when it cannot be read. */

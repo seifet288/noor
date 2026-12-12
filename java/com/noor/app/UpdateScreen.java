@@ -86,6 +86,20 @@ public class UpdateScreen extends Screen {
         TextView note = Ui.t(c, "التطبيق بيتأكد من الإصدار الجديد أول ما تفتحه وكل ٢٤ ساعة. التنزيل بيحصل جوه التطبيق، والتثبيت بتأكيد منك.", 10.5f, Palette.textFaint, Fonts.ui(c));
         content.addView(note);
 
+        // an explicit check, so the state is never a guess
+        TextView again = secondary("تحقق من التحديث");
+        Ui.tapTarget(again);
+        again.setPadding(0, dp(6), 0, dp(6));
+        again.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                actionBox.removeAllViews();
+                bar.setVisibility(View.GONE);
+                percent.setVisibility(View.GONE);
+                startCheck();
+            }
+        });
+        content.addView(again);
+
         startCheck();
         return root;
     }
@@ -95,6 +109,7 @@ public class UpdateScreen extends Screen {
         UpdateChecker.check(c, new UpdateChecker.Callback() {
             @Override public void onResult(UpdateChecker.Info i, boolean newer, String error) {
                 info = i;
+                if (i != null && App.I != null) App.I.saveUpdateResult(i, newer);
                 if (i == null) {
                     status.setText("تعذّر الوصول لخادم التحديثات. اتأكد من الإنترنت وحاول تاني.");
                     addRetry();

@@ -29,6 +29,20 @@ public final class UpdateLogic {
         return now - notifiedAt >= NOTIFY_WINDOW_MS;
     }
 
+    /** Re-check this often while the app is in use, so a release shows up within minutes. */
+    public static final long OPEN_RECHECK_MS = 5L * 60L * 1000L;
+
+    /** Whether enough time has passed to run another check. */
+    public static boolean shouldRecheck(long lastCheckedAt, long now, long minIntervalMs) {
+        if (lastCheckedAt <= 0L) return true;
+        return now - lastCheckedAt >= minIntervalMs;
+    }
+
+    /** What to store as the pending update code: the published build when it is newer, else 0. */
+    public static int savedCode(int remoteCode, int installedCode) {
+        return isNewer(remoteCode, installedCode) ? remoteCode : 0;
+    }
+
     /** Whether the home screen shows the "update available" card. */
     public static boolean bannerVisible(int publishedCode, int installedCode) {
         return isNewer(publishedCode, installedCode);

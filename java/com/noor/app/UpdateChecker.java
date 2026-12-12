@@ -41,10 +41,15 @@ public class UpdateChecker {
                 Info info = null;
                 String err = null;
                 try {
-                    HttpURLConnection conn = (HttpURLConnection) new URL(VERSION_URL).openConnection();
+                    // A unique query string keeps raw.githubusercontent's CDN from serving an old
+                    // copy for minutes after a release, which looks exactly like "no update".
+                    String url = VERSION_URL + "?t=" + System.currentTimeMillis();
+                    HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                     conn.setConnectTimeout(10000);
                     conn.setReadTimeout(10000);
-                    conn.setRequestProperty("Cache-Control", "no-cache");
+                    conn.setUseCaches(false);
+                    conn.setRequestProperty("Cache-Control", "no-cache, no-store");
+                    conn.setRequestProperty("Pragma", "no-cache");
                     conn.connect();
                     int code = conn.getResponseCode();
                     if (code != 200) throw new Exception("HTTP " + code);
