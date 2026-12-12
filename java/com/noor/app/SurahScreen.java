@@ -260,7 +260,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     /** Next/previous: one ayah at a time, rolling into the neighbouring surah at the edges. */
     private void step(int delta) {
         int count = ayahs.length;
-        int from = Math.max(1, Math.min(currentAyah, count));
+        int from = currentAyah < 1 ? 1 : Math.min(currentAyah, count);
         int target = from + delta;
         if (target < 1) {
             if (surah > 1) {
@@ -278,28 +278,35 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
             }
             return;
         }
-        slideTo(target, delta);
+        goTo(target);
     }
 
     /**
-     * Moves to the ayah, then slides the page in from the side the reader moved towards, in
-     * 260ms. The state is applied before the animation, so a cancelled animation can never
-     * leave the screen on the old ayah.
+     * Moves the reader to one ayah: the state, the label and the list are updated first and
+     * synchronously, then the page fades back in. Nothing here depends on an animation
+     * finishing, so the screen can never end up showing the old ayah.
      */
-    private void slideTo(int ayah, int dir) {
-        currentAyah = Math.max(1, Math.min(ayah, ayahs.length));
+    private void goTo(int ayah) {
+        int count = ayahs.length;
+        if (ayah < 1 || ayah > count) return;
+        currentAyah = ayah;
         if (posLabel != null) posLabel.setText(posText());
-        prefs.setLastRead(surah, currentAyah);
-        prefs.setLastAyahOf(surah, currentAyah);
-        if (App.I.audio.isPlaying()) App.I.audio.play(surah, currentAyah);
+        prefs.setLastRead(surah, ayah);
+        prefs.setLastAyahOf(surah, ayah);
+        try {
+            if (App.I.audio.isPlaying() && App.I.audio.surah() == surah) App.I.audio.play(surah, ayah);
+        } catch (Throwable ignored) { }
         if (list == null) return;
-        centerNow(currentAyah);
-        float w = list.getWidth() > 0 ? list.getWidth() : dp(320);
+        final int pos = ayah - 1 + list.getHeaderViewsCount();
+        list.setSelection(pos);
+        list.post(new Runnable() {
+            @Override public void run() {
+                try { list.smoothScrollToPosition(pos); } catch (Throwable ignored) { }
+            }
+        });
         list.animate().cancel();
-        list.setTranslationX(dir * w * 0.28f);
-        list.setAlpha(0.2f);
-        list.animate().translationX(0f).alpha(1f).setDuration(260)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        list.setAlpha(0.35f);
+        list.animate().alpha(1f).setDuration(220).start();
     }
 
     /** Puts the ayah in the middle of the screen at once, ignoring the "user is scrolling" guard. */

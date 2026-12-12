@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Space;
 import android.widget.TextView;
 
 import java.util.Calendar;
@@ -122,6 +123,8 @@ public class HomeScreen extends Screen {
         hero.addView(inner, ip);
 
         LinearLayout logoRow = Ui.row(c);
+        logoRow.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout mark = new FrameLayout(c);
         mark.setBackground(Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 14, c));
         LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(40), dp(40));
@@ -149,14 +152,17 @@ public class HomeScreen extends Screen {
 
         // Two quick switches in one small cluster: tap sound and light/dark. Both write the
         // same settings the Settings screen reads, so the two can never disagree.
-        LinearLayout quick = Ui.row(c);
+        LinearLayout quick = new LinearLayout(c);
+        quick.setOrientation(LinearLayout.HORIZONTAL);
         quick.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
-        qLp.leftMargin = dp(16);
+        quick.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         quick.addView(soundToggle(), new LinearLayout.LayoutParams(dp(48), dp(48)));
-        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        tLp.leftMargin = dp(12);
-        quick.addView(themeToggle(), tLp);
+        Space gap = new Space(c);
+        quick.addView(gap, new LinearLayout.LayoutParams(dp(14), dp(1)));
+        quick.addView(themeToggle(), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+        qLp.setMarginStart(dp(16));
         logoRow.addView(quick, qLp);
 
         inner.addView(logoRow);
