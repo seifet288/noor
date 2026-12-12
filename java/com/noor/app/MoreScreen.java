@@ -56,7 +56,7 @@ public class MoreScreen extends Screen {
             @Override public void run() { act.push(new AboutScreen(act)); }
         }));
 
-        TextView footer = Ui.t(c, "نور NOOR · الإصدار 1.0", 10, Palette.textFaint, Fonts.ui(c));
+        TextView footer = Ui.t(c, "نور NOOR · الإصدار " + Ui.versionName(c), 10, Palette.textFaint, Fonts.ui(c));
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(22), 0, 0);
         content.addView(footer);

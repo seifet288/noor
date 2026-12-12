@@ -308,6 +308,15 @@ public final class Ui {
         v.animate().scaleX(1f).scaleY(1f).setStartDelay(120).setDuration(160).start();
     }
 
+    /** The version actually installed on the device, so no screen can show a stale number. */
+    public static String versionName(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     public static void toast(Context c, String s) {
         Toast.makeText(c, s, Toast.LENGTH_SHORT).show();
     }

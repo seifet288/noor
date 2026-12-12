@@ -42,7 +42,7 @@ public class AboutScreen extends Screen {
         hero.setBackground(Ui.gradient3(Palette.primary, Palette.primaryDeep, Palette.primary, 22, c));
         hero.setPadding(dp(20), dp(22), dp(20), dp(22));
         hero.addView(Ui.title(c, "نور NOOR", 22, 0xFFFBF7EC));
-        hero.addView(Ui.t(c, "تطبيق إسلامي للاستخدام اليومي · الإصدار 1.2", 11.5f, Ui.alpha(0xFFFFFFFF, 0.7f), Fonts.ui(c)));
+        hero.addView(Ui.t(c, "تطبيق إسلامي للاستخدام اليومي · الإصدار " + Ui.versionName(c), 11.5f, Ui.alpha(0xFFFFFFFF, 0.7f), Fonts.ui(c)));
         content.addView(hero);
         content.addView(Ui.space(c, 16));
 
