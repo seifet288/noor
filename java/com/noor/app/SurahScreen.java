@@ -65,6 +65,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
         android.widget.ImageView reciterBtn = Ui.iconButton(c, R.drawable.ic_volume, Palette.textMuted);
         Ui.marginStart(reciterBtn, dp(8));
+        Ui.tapTarget(reciterBtn);
         reciterBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { chooseReciter(); }
         });
@@ -75,6 +76,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 prefs.isFav(surahKey) ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark,
                 prefs.isFav(surahKey) ? Palette.gold : Palette.textMuted);
         Ui.marginStart(surahFav, dp(8));
+        Ui.tapTarget(surahFav);
         surahFav.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 prefs.toggleFav(surahKey);
@@ -89,6 +91,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
         final android.widget.ImageView playBtn = Ui.iconButton(c, R.drawable.ic_play, Palette.goldDeep);
         Ui.marginStart(playBtn, dp(4));
+        Ui.tapTarget(playBtn);
         playBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Ui.pop(playBtn);
@@ -153,6 +156,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         navBar.setPadding(dp(12), dp(8), dp(12), dp(8));
         TextView prev = Ui.title(c, surah > 1 ? "‹ " + App.I.quran.surah(surah - 1).name : "—", 12.5f, surah > 1 ? Palette.text : Palette.textFaint);
         prev.setPadding(dp(10), dp(8), dp(10), dp(8));
+        Ui.tapTarget(prev);
         prev.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (surah > 1) { act.replace(new SurahScreen(act, surah - 1, 1)); }
@@ -162,6 +166,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         TextView next = Ui.title(c, surah < 114 ? App.I.quran.surah(surah + 1).name + " ›" : "—", 12.5f, surah < 114 ? Palette.text : Palette.textFaint);
         next.setGravity(Gravity.END);
         next.setPadding(dp(10), dp(8), dp(10), dp(8));
+        Ui.tapTarget(next);
         next.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (surah < 114) { act.replace(new SurahScreen(act, surah + 1, 1)); }
@@ -273,6 +278,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
         playIcon = Ui.icon(c, R.drawable.ic_pause, Palette.gold, 22);
         playIcon.setPadding(dp(4), dp(4), dp(4), dp(4));
+        Ui.tapTarget(playIcon);
         playIcon.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { App.I.audio.toggle(); }
         });
@@ -289,6 +295,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         speedChip = Ui.t(c, QuranAudio.SPEED_LABELS[App.I.prefs.speedIdx()], 11.5f, 0xFFFBF7EC, Fonts.uiBold(c));
         speedChip.setBackground(Ui.bg(Ui.alpha(0xFFFFFFFF, 0.12f), 10, c));
         speedChip.setPadding(dp(10), dp(5), dp(10), dp(5));
+        Ui.tapTarget(speedChip);
         speedChip.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 int idx = (App.I.prefs.speedIdx() + 1) % QuranAudio.SPEEDS.length;
@@ -302,6 +309,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
         android.widget.ImageView close = Ui.icon(c, R.drawable.ic_close, Ui.alpha(0xFFFFFFFF, 0.7f), 18);
         close.setPadding(dp(12), dp(8), dp(2), dp(8));
+        Ui.tapTarget(close);
         close.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 App.I.audio.stop();

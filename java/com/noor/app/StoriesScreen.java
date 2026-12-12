@@ -100,6 +100,8 @@ public class StoriesScreen extends Screen {
         meta.addView(parts);
         texts.addView(meta);
 
+        Ui.tapTarget(cover);
+
         cover.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new StoryScreen(act, s.id)); }
         });

@@ -54,6 +54,14 @@ public class FastingRepo {
         return g.getTimeInMillis();
     }
 
+    /** Number of days in a Hijri month, from the same Umm al-Qura calendar. */
+    public static int monthLength(int hy, int hm, TimeZone tz) {
+        IslamicCalendar c = ic(tz);
+        c.clear();
+        c.set(hy, hm - 1, 1, 12, 0, 0);
+        return c.getActualMaximum(IslamicCalendar.DAY_OF_MONTH);
+    }
+
     /** {year, month 1-12, day} for a given instant. */
     public static int[] hijriOf(long millis, TimeZone tz) {
         IslamicCalendar c = ic(tz);
@@ -108,13 +116,22 @@ public class FastingRepo {
         List<Day> out = new ArrayList<>();
         for (int hm = 1; hm <= 12; hm++) {
             String m = HijriDate.MONTHS[hm - 1];
+            if (hm == 9) {
+                // Ramadan is the whole month, so every day is listed and the white days
+                // have no separate meaning inside it. The length comes from the calendar:
+                // Ramadan is 29 days in some years, and day 30 would roll into Shawwal.
+                int len = monthLength(hy, 9, tz);
+                for (int hd = 1; hd <= len; hd++) {
+                    add(out, hy, 9, hd, "رمضان", "الشهر كله — يوم " + hd + " من " + len, TYPE_RAMADAN, tz);
+                }
+                continue;
+            }
             add(out, hy, hm, 13, "الأيام البيض", m + " — 13", TYPE_WHITE, tz);
             add(out, hy, hm, 14, "الأيام البيض", m + " — 14", TYPE_WHITE, tz);
             add(out, hy, hm, 15, "الأيام البيض", m + " — 15", TYPE_WHITE, tz);
         }
         add(out, hy, 1, 9, "تاسوعاء", "اليوم اللي قبل عاشوراء", TYPE_ASHURA, tz);
         add(out, hy, 1, 10, "عاشوراء", "صيامه يكفّر سنة اللي فاتت", TYPE_ASHURA, tz);
-        add(out, hy, 9, 1, "رمضان", "الشهر كله — من 1 لـ 30 رمضان", TYPE_RAMADAN, tz);
         for (int d = 2; d <= 7; d++) {
             add(out, hy, 10, d, "الست من شوال", "اليوم " + (d - 1) + " من 6", TYPE_SHAWWAL, tz);
         }
@@ -159,18 +176,6 @@ public class FastingRepo {
         List<Day> out = new ArrayList<>();
         for (Day d : yearDays(h[0], tz)) {
             if (noon(d.millis, tz) == target) out.add(d);
-        }
-        // a Ramadan day other than the 1st
-        if (h[1] == 9 && h[2] > 1) {
-            Day d = new Day();
-            d.millis = target;
-            d.hy = h[0];
-            d.hm = h[1];
-            d.hd = h[2];
-            d.title = "رمضان";
-            d.note = "الشهر كله";
-            d.type = TYPE_RAMADAN;
-            out.add(d);
         }
         Calendar g = Calendar.getInstance(tz);
         g.setTimeInMillis(target);

@@ -47,6 +47,7 @@ public class StoryScreen extends Screen {
                 prefs.isFav(key) ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark,
                 prefs.isFav(key) ? Palette.gold : Palette.textMuted);
         Ui.marginStart(fav, dp(8));
+        Ui.tapTarget(fav);
         fav.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 prefs.toggleFav(key);
@@ -79,6 +80,7 @@ public class StoryScreen extends Screen {
         TextView prev = Ui.title(c, "السابق", 12.5f, Palette.text);
         prev.setBackground(Ui.rippleDrawable(c, Ui.bgStroke(Palette.surfaceAlt, 14, Palette.stroke, 1, c), Ui.alpha(Palette.gold, 0.15f)));
         prev.setPadding(dp(16), dp(9), dp(16), dp(9));
+        Ui.tapTarget(prev);
         prev.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { go(-1); }
         });
@@ -89,6 +91,7 @@ public class StoryScreen extends Screen {
         TextView next = Ui.title(c, "التالي", 12.5f, 0xFFFFFFFF);
         next.setBackground(Ui.ripple(c, Palette.primary, 14, Ui.alpha(0xFFFFFFFF, 0.2f)));
         next.setPadding(dp(16), dp(9), dp(16), dp(9));
+        Ui.tapTarget(next);
         next.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { go(1); }
         });

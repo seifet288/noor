@@ -42,6 +42,7 @@ public class UpdateScreen extends Screen {
         LinearLayout bar0 = Ui.row(c);
         bar0.setPadding(dp(14), dp(12), dp(14), dp(8));
         android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
+        Ui.tapTarget(back);
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.pop(); }
         });
@@ -117,6 +118,7 @@ public class UpdateScreen extends Screen {
     private void addRetry() {
         actionBox.removeAllViews();
         TextView again = primary("حاول تاني");
+        Ui.tapTarget(again);
         again.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 actionBox.removeAllViews();
@@ -129,6 +131,7 @@ public class UpdateScreen extends Screen {
     private void addDownloadButton() {
         actionBox.removeAllViews();
         TextView btn = primary("تنزيل وتثبيت");
+        Ui.tapTarget(btn);
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { download(); }
         });
@@ -218,6 +221,7 @@ public class UpdateScreen extends Screen {
             status.setText("محتاج إذن تثبيت التطبيقات من داخل نور. فعّله وارجع للتحديث.");
             actionBox.removeAllViews();
             TextView btn = primary("فتح إعدادات الإذن");
+            Ui.tapTarget(btn);
             btn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     try {

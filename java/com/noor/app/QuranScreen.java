@@ -127,6 +127,7 @@ public class QuranScreen extends Screen {
                 14, 0xFFFBF7EC));
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.gold, 18));
+        Ui.tapTarget(card);
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new SurahScreen(act, prefs.lastSurah(), prefs.lastAyah())); }
         });

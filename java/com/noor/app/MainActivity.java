@@ -73,23 +73,6 @@ public class MainActivity extends Activity {
     }
 
 
-    private float tapDownX, tapDownY;
-    private long tapDownAt;
-
-    @Override
-    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
-        if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-            tapDownX = ev.getX();
-            tapDownY = ev.getY();
-            tapDownAt = System.currentTimeMillis();
-        } else if (ev.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
-            float dx = Math.abs(ev.getX() - tapDownX);
-            float dy = Math.abs(ev.getY() - tapDownY);
-            if (dx < 30 && dy < 30 && System.currentTimeMillis() - tapDownAt < 700) TouchSound.play();
-        }
-        return super.dispatchTouchEvent(ev);
-    }
-
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -186,6 +169,8 @@ public class MainActivity extends Activity {
             dot.setBackground(Ui.bg(Palette.gold, 4, this));
             dot.setAlpha(0f);
             item.addView(dot);
+
+            Ui.tapTarget(item);
 
             item.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { setTab(idx, true); }

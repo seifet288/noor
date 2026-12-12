@@ -71,6 +71,7 @@ public class SetupScreen extends Screen {
         TextView refreshRow = Ui.t(c, "الحالة بتتحدّث لوحدها. لو مش متغيّرة، دوس هنا للتحديث.",
                 10.5f, Palette.gold, Fonts.uiBold(c));
         refreshRow.setPadding(dp(2), 0, dp(2), dp(12));
+        Ui.tapTarget(refreshRow);
         refreshRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 fill();
@@ -151,6 +152,7 @@ public class SetupScreen extends Screen {
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rp.topMargin = dp(10);
             retry.setLayoutParams(rp);
+            Ui.tapTarget(retry);
             retry.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { fill(); }
             });
@@ -173,6 +175,7 @@ public class SetupScreen extends Screen {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(18);
         done.setLayoutParams(lp);
+        Ui.tapTarget(done);
         done.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 App.I.prefs.setSetupDone(true);
@@ -211,6 +214,7 @@ public class SetupScreen extends Screen {
             LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             bp.topMargin = dp(10);
             btn.setLayoutParams(bp);
+            Ui.tapTarget(btn);
             btn.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { action.run(); }
             });

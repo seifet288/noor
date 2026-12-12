@@ -17,6 +17,13 @@ public class PrayerTimesScreen extends Screen {
     private Calendar cal;
     /** Last highlighted prayer, kept across screen builds so the bar can slide instead of jump. */
     private static int lastNextIdx = -1;
+    private int selectedIdx = -1;
+    private int shownIdx = -1;
+    private TextView selLabel, selName, selTime, selCount;
+    private RingView ring;
+    private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+    private boolean running;
+    private final java.util.List<View> his = new java.util.ArrayList<>();
 
     public PrayerTimesScreen(MainActivity a) {
         super(a);
@@ -67,7 +74,9 @@ public class PrayerTimesScreen extends Screen {
         locRow.addView(loc);
         head.addView(locRow);
         content.addView(head);
-        content.addView(Ui.space(c, 14));
+        content.addView(Ui.space(c, 12));
+        content.addView(buildSelectCard());
+        content.addView(Ui.space(c, 12));
 
         int nextIdx = -1;
         double nowH = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60.0;
@@ -76,7 +85,6 @@ public class PrayerTimesScreen extends Screen {
         }
 
         final java.util.List<View> cells = new java.util.ArrayList<>();
-        final java.util.List<View> his = new java.util.ArrayList<>();
         for (int i = 0; i < PrayerCalculator.NAMES.length; i++) {
             boolean next = i == nextIdx;
             // The gold "next prayer" bar is its own layer so it can fade and slide into place.
@@ -108,6 +116,11 @@ public class PrayerTimesScreen extends Screen {
             time.setPadding(dp(10), 0, 0, 0);
             row.addView(time);
             cell.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            final int idx = i;
+            Ui.tapTarget(cell);
+            cell.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { selectedIdx = idx; Ui.bounce(v); refreshSelection(); }
+            });
             content.addView(cell);
             cells.add(cell);
             his.add(hi);
@@ -153,10 +166,99 @@ public class PrayerTimesScreen extends Screen {
         v.setGravity(Gravity.END);
         row.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 15));
+        Ui.tapTarget(row);
         row.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { action.run(); }
         });
         return row;
+    }
+
+    private View buildSelectCard() {
+        LinearLayout card = Ui.row(c);
+        card.setBackground(Ui.bgStroke(Palette.surface, 20, Palette.stroke, 1, c));
+        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout col = Ui.col(c);
+        selLabel = Ui.t(c, "الصلاة القادمة", 11, Palette.textMuted, Fonts.ui(c));
+        selName = Ui.title(c, "—", 18, Palette.text);
+        selTime = Ui.t(c, "", 13, Palette.gold, Fonts.uiBold(c));
+        col.addView(selLabel);
+        col.addView(selName);
+        col.addView(selTime);
+        card.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        FrameLayout ringBox = new FrameLayout(c);
+        ring = new RingView(c);
+        ringBox.addView(ring, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        selCount = Ui.title(c, "--:--", 12, Palette.text);
+        selCount.setGravity(Gravity.CENTER);
+        selCount.setSingleLine(true);
+        selCount.setIncludeFontPadding(false);
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.gravity = Gravity.CENTER;
+        ringBox.addView(selCount, tlp);
+        card.addView(ringBox, new LinearLayout.LayoutParams(dp(76), dp(76)));
+        return card;
+    }
+
+    /** Same maths as the home card, so the two screens can never disagree. */
+    private void refreshSelection() {
+        if (times == null) return;
+        Calendar now = Calendar.getInstance(TimeZone.getTimeZone(prefs.cityTz()));
+        Calendar tm = (Calendar) now.clone();
+        tm.add(Calendar.DAY_OF_YEAR, 1);
+        double[] tt = PrayerCalculator.computeFor(tm, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        Calendar yd = (Calendar) now.clone();
+        yd.add(Calendar.DAY_OF_YEAR, -1);
+        double[] yt = PrayerCalculator.computeFor(yd, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        PrayerSelect.Target t = PrayerSelect.target(selectedIdx, times, tt, yt, now);
+        if (selLabel != null) selLabel.setText(selectedIdx < 0 ? "الصلاة القادمة" : "الصلاة المختارة");
+        if (selName != null) selName.setText(PrayerCalculator.NAMES[t.idx]);
+        if (selTime != null) selTime.setText(t.timeLabel);
+        if (selCount != null) selCount.setText(PrayerSelect.countdown(t.millis, System.currentTimeMillis()));
+        if (ring != null) {
+            long span = t.millis - t.previousMillis;
+            float p = span > 0 ? (float) ((double) (System.currentTimeMillis() - t.previousMillis) / span) : 0f;
+            ring.setProgress(Math.max(0f, Math.min(1f, p)));
+        }
+        moveHighlight(t.idx);
+    }
+
+    private void moveHighlight(int idx) {
+        if (idx == shownIdx) return;
+        int old = shownIdx;
+        shownIdx = idx;
+        if (old >= 0 && old < his.size()) {
+            View v = his.get(old);
+            v.animate().cancel();
+            v.animate().alpha(0f).setDuration(240).start();
+        }
+        if (idx >= 0 && idx < his.size()) {
+            View v = his.get(idx);
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.animate().alpha(1f).setDuration(260).start();
+        }
+    }
+
+    private void startTicker() {
+        running = true;
+        ticker.post(new Runnable() {
+            @Override public void run() {
+                if (!running) return;
+                refreshSelection();
+                ticker.postDelayed(this, 1000);
+            }
+        });
+    }
+
+    @Override public void onShow() {
+        refreshSelection();
+        if (!running) startTicker();
+    }
+
+    @Override public void onHide() {
+        running = false;
+        ticker.removeCallbacksAndMessages(null);
     }
 
     /** Rows slide in one after another (40ms apart, 380ms total), then the gold bar settles. */

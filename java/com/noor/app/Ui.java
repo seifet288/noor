@@ -159,8 +159,40 @@ public final class Ui {
         }
     }
 
+    /** Makes a small view a full 48dp touch target without changing how it looks. */
+    public static void tapTarget(View v) {
+        if (v == null) return;
+        int min = dp(v.getContext(), 48);
+        v.setMinimumWidth(min);
+        v.setMinimumHeight(min);
+        v.setClickable(true);
+        soundOnTap(v);
+    }
+
+    /**
+     * Plays the click sound only when a real interactive element is tapped: a short press
+     * that does not turn into a scroll. Never on empty space or plain text.
+     */
+    public static void soundOnTap(final View v) {
+        v.setOnTouchListener(new View.OnTouchListener() {
+            private float dx, dy;
+            @Override public boolean onTouch(View view, android.view.MotionEvent e) {
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    dx = e.getRawX();
+                    dy = e.getRawY();
+                } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
+                    if (Math.abs(e.getRawX() - dx) < 24 && Math.abs(e.getRawY() - dy) < 24) {
+                        TouchSound.play();
+                    }
+                }
+                return false;
+            }
+        });
+    }
+
     /** Chip/row selection: gold fill, gold text and a gold edge when on; muted when off. */
     public static void chipStyle(TextView chip, boolean on) {
+        tapTarget(chip);
         Context ctx = chip.getContext();
         if (on) {
             chip.setBackground(rippleDrawable(ctx, bgStroke(Palette.goldSoft, 16, Palette.gold, 1, ctx), alpha(Palette.gold, 0.18f)));
@@ -212,13 +244,20 @@ public final class Ui {
 
     public static void pressScale(final View v) {
         v.setOnTouchListener(new android.view.View.OnTouchListener() {
+            private float dx, dy;
             @Override
             public boolean onTouch(View view, android.view.MotionEvent e) {
                 if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    dx = e.getRawX();
+                    dy = e.getRawY();
                     view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
                 } else if (e.getAction() == android.view.MotionEvent.ACTION_UP
                         || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
                     view.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
+                    if (e.getAction() == android.view.MotionEvent.ACTION_UP
+                            && Math.abs(e.getRawX() - dx) < 24 && Math.abs(e.getRawY() - dy) < 24) {
+                        TouchSound.play();
+                    }
                 }
                 return false;
             }

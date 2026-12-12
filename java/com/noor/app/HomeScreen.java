@@ -34,6 +34,8 @@ public class HomeScreen extends Screen {
     private boolean nextTomorrow = false;
     private String nextTimeStr = "";
     private boolean running;
+    private String cityKey;
+    private long prevMillis;
     private TextView ayahBody, ayahSrc;
     private android.widget.ImageView ayahFav;
     private int ayahS = 1, ayahN = 1;
@@ -60,6 +62,7 @@ public class HomeScreen extends Screen {
     protected View onCreate() {
         Calendar cal = nowCal();
         times = PrayerCalculator.computeFor(cal, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        cityKey = citySignature();
 
         LinearLayout root = Ui.col(c);
         root.setBackgroundColor(Palette.bg);
@@ -208,49 +211,31 @@ public class HomeScreen extends Screen {
 
     /** The prayer the card shows: the user's pick, or the next one when nothing is picked. */
     private void computeTarget() {
-        if (selectedIdx < 0) {
-            computeNext();
-            targetIdx = nextIdx;
-            targetMillis = nextMillis;
-            targetTomorrow = nextTomorrow;
-            targetBase = nowCal();
-            if (targetTomorrow) targetBase.add(Calendar.DAY_OF_YEAR, 1);
-            return;
-        }
         Calendar cal = nowCal();
-        double now = nowHours(cal);
-        targetIdx = selectedIdx;
-        double t = times[targetIdx];
-        if (t > now) {
-            targetTomorrow = false;
-            targetBase = cal;
-            targetMillis = epochFor(cal, t);
-        } else {
-            Calendar tm = (Calendar) cal.clone();
-            tm.add(Calendar.DAY_OF_YEAR, 1);
-            double[] tt = PrayerCalculator.computeFor(tm, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
-            targetTomorrow = true;
-            targetBase = tm;
-            targetMillis = epochFor(tm, tt[targetIdx]);
-        }
+        Calendar tm = (Calendar) cal.clone();
+        tm.add(Calendar.DAY_OF_YEAR, 1);
+        double[] tt = PrayerCalculator.computeFor(tm, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        Calendar yd = (Calendar) cal.clone();
+        yd.add(Calendar.DAY_OF_YEAR, -1);
+        double[] yt = PrayerCalculator.computeFor(yd, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        PrayerSelect.Target t = PrayerSelect.target(selectedIdx, times, tt, yt, cal);
+        targetIdx = t.idx;
+        targetMillis = t.millis;
+        targetTomorrow = t.tomorrow;
+        prevMillis = t.previousMillis;
+        targetBase = (Calendar) cal.clone();
+        if (t.tomorrow) targetBase.add(Calendar.DAY_OF_YEAR, 1);
+        nextIdx = t.idx;
+        nextTomorrow = t.tomorrow;
+        nextMillis = t.millis;
+        nextTimeStr = t.timeLabel;
         if (nextName != null) nextName.setText(PrayerCalculator.NAMES[targetIdx]);
-        if (nextTime != null) {
-            nextTime.setText(PrayerCalculator.format(times[targetIdx]) + (targetTomorrow ? " · غدًا" : ""));
-        }
+        if (nextTime != null) nextTime.setText(nextTimeStr);
     }
 
     /** Previous prayer before the target, used for the ring's elapsed fraction. */
     private long previousMillis() {
-        int pos = 0;
-        for (int k = 0; k < PRAYER_IDX.length; k++) if (PRAYER_IDX[k] == targetIdx) pos = k;
-        Calendar base = targetBase != null ? targetBase : nowCal();
-        if (pos > 0) {
-            return epochFor(base, times[PRAYER_IDX[pos - 1]]);
-        }
-        Calendar y = (Calendar) base.clone();
-        y.add(Calendar.DAY_OF_YEAR, -1);
-        double[] yt = PrayerCalculator.computeFor(y, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
-        return epochFor(y, yt[5]);
+        return prevMillis;
     }
 
     private void selectPrayer(int idx) {
@@ -305,6 +290,8 @@ public class HomeScreen extends Screen {
         row.addView(ringBox, rp);
         card.addView(row);
 
+        Ui.tapTarget(card);
+
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new PrayerTimesScreen(act)); }
         });
@@ -335,6 +322,7 @@ public class HomeScreen extends Screen {
             cellNames[i] = nm;
             cellTimes[i] = tm;
             final int idx = i;
+            Ui.tapTarget(cell);
             cell.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     Ui.bounce(v);
@@ -392,6 +380,7 @@ public class HomeScreen extends Screen {
         TextView s = Ui.t(c, sub, 11, Palette.textMuted, Fonts.ui(c));
         s.setPadding(0, dp(2), 0, 0);
         card.addView(s);
+        Ui.tapTarget(card);
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { action.run(); }
         });
@@ -529,6 +518,8 @@ public class HomeScreen extends Screen {
         ayahSrc = src;
         card.addView(src);
 
+        Ui.tapTarget(card);
+
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new SurahScreen(act, ayahS, ayahN)); }
         });
@@ -590,6 +581,7 @@ public class HomeScreen extends Screen {
         texts.addView(Ui.t(c, "من حصن المسلم — تابع تقدّمك", 11, Palette.textMuted, Fonts.ui(c)));
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 16));
+        Ui.tapTarget(card);
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new AdhkarDetailScreen(act, "cat27")); }
         });
@@ -606,6 +598,7 @@ public class HomeScreen extends Screen {
         texts.addView(Ui.t(c, "الإصدار " + prefs.updateName() + " جاهز للتنزيل", 11.5f, Palette.textMuted, Fonts.ui(c)));
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 16));
+        Ui.tapTarget(card);
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new UpdateScreen(act)); }
         });
@@ -669,6 +662,17 @@ public class HomeScreen extends Screen {
     @Override public void onShow() {
         if (!running) startTicker();
         refreshAyahCard();
+        // The city (or the method) can change in the prayer-times screen; rebuild so the
+        // name and the times on this screen are the ones the user just picked.
+        if (cityKey != null && !cityKey.equals(citySignature())) {
+            cityKey = citySignature();
+            act.setTab(0, false);
+        }
+    }
+
+    private String citySignature() {
+        return prefs.cityName() + "|" + prefs.cityLat() + "|" + prefs.cityLon() + "|"
+                + prefs.cityTz() + "|" + prefs.method() + "|" + prefs.useGps();
     }
 
     @Override public void onHide() {

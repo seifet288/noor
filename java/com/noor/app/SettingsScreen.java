@@ -302,6 +302,7 @@ public class SettingsScreen extends Screen {
             lp.leftMargin = dp(4);
             lp.rightMargin = dp(4);
             chip.setLayoutParams(lp);
+            Ui.tapTarget(chip);
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     prefs.setThemeMode(mode);
@@ -325,6 +326,7 @@ public class SettingsScreen extends Screen {
         v.setGravity(Gravity.END);
         row.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 15));
+        Ui.tapTarget(row);
         row.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { action.run(); }
         });

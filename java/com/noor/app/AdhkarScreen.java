@@ -78,6 +78,8 @@ public class AdhkarScreen extends Screen {
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 16));
 
+        Ui.tapTarget(card);
+
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new AdhkarDetailScreen(act, cat.id)); }
         });

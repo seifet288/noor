@@ -88,6 +88,7 @@ public class TasbihScreen extends Screen {
             lp.leftMargin = dp(6);
             lp.rightMargin = dp(6);
             chip.setLayoutParams(lp);
+            Ui.tapTarget(chip);
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
                     prefs.setTasbihDhikr(idx);
@@ -135,6 +136,8 @@ public class TasbihScreen extends Screen {
         FrameLayout.LayoutParams ip = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ip.gravity = Gravity.CENTER;
         circle.addView(inner, ip);
+
+        Ui.tapTarget(circle);
 
         circle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -192,6 +195,7 @@ public class TasbihScreen extends Screen {
         rp.topMargin = dp(12);
         rp.bottomMargin = dp(28);
         reset.setLayoutParams(rp);
+        Ui.tapTarget(reset);
         reset.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Ui.dialog(c).setTitle("تصفير العداد؟")
@@ -219,6 +223,7 @@ public class TasbihScreen extends Screen {
         lp.leftMargin = dp(6);
         lp.rightMargin = dp(6);
         chip.setLayoutParams(lp);
+        Ui.tapTarget(chip);
         chip.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 prefs.setTasbihTarget(value);
