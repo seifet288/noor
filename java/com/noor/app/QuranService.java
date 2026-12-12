@@ -187,18 +187,19 @@ public class QuranService extends Service {
                 .setColorized(true)
                 .setLargeIcon(art())
                 .setProgress(Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false)
-                // Spotify's order, in NOOR colours: the first three are the ones the compact
-                // card shows, the heart and the close come after them.
+                // Action order: close, previous, play/pause, next, favourite. The compact card
+                // shows close + play/pause + next (indices 0, 2, 3); previous and the favourite
+                // stay in the expanded card.
+                .addAction(R.drawable.ic_close_gold, "إغلاق", action(ACTION_STOP))
                 .addAction(R.drawable.ic_med_prev_gold, "السورة السابقة", action(ACTION_PREV))
                 .addAction(playing ? R.drawable.ic_med_pause_gold : R.drawable.ic_med_play_gold,
                         playing ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
                 .addAction(R.drawable.ic_med_next_gold, "السورة التالية", action(ACTION_NEXT))
                 .addAction(fav ? R.drawable.ic_heart_fill_gold : R.drawable.ic_heart_gold,
                         fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة", action(ACTION_FAV))
-                .addAction(R.drawable.ic_close_gold, "إغلاق", action(ACTION_STOP))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
-                        .setShowActionsInCompactView(0, 1, 2));
+                        .setShowActionsInCompactView(0, 2, 3));
         return b.build();
     }
 
