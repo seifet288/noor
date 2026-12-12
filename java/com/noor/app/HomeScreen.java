@@ -149,6 +149,20 @@ public class HomeScreen extends Screen {
         hijriBadge.setBackground(Ui.bg(Ui.alpha(0xFFC9A227, 0.18f), 12, c));
         hijriBadge.setPadding(dp(10), dp(5), dp(10), dp(5));
         logoRow.addView(hijriBadge);
+
+        // Two quick switches in one small cluster: tap sound and light/dark. Both write the
+        // same settings the Settings screen reads, so the two can never disagree.
+        LinearLayout quick = Ui.row(c);
+        quick.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        qLp.leftMargin = dp(8);
+        qLp.rightMargin = dp(8);
+        quick.addView(soundToggle(), new LinearLayout.LayoutParams(dp(36), dp(36)));
+        LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(dp(36), dp(36));
+        tLp.leftMargin = dp(6);
+        quick.addView(themeToggle(), tLp);
+        logoRow.addView(quick, qLp);
+
         inner.addView(logoRow);
 
         inner.addView(Ui.space(c, 22));
@@ -165,6 +179,49 @@ public class HomeScreen extends Screen {
         greg.setPadding(0, dp(6), 0, 0);
         inner.addView(greg);
         return hero;
+    }
+
+    /** Speaker icon: gold when the tap sound is on, struck through when it is off. */
+    private android.widget.ImageView soundToggle() {
+        final android.widget.ImageView btn = Ui.icon(c,
+                prefs.touchSound() ? R.drawable.ic_volume : R.drawable.ic_volume_off,
+                prefs.touchSound() ? Palette.gold : Ui.alpha(0xFFFFFFFF, 0.55f), 18);
+        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 12, c),
+                Ui.alpha(0xFFC9A227, 0.28f)));
+        btn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        Ui.tapTarget(btn);
+        btn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean on = !prefs.touchSound();
+                prefs.setTouchSound(on);
+                btn.setImageResource(on ? R.drawable.ic_volume : R.drawable.ic_volume_off);
+                btn.setColorFilter(on ? Palette.gold : Ui.alpha(0xFFFFFFFF, 0.55f));
+                Ui.bounce(btn);
+                Ui.toast(c, on ? "صوت النقر اتفتح" : "صوت النقر اتقفل");
+            }
+        });
+        return btn;
+    }
+
+    /** Sun when the theme is dark (tap goes light), moon when it is light. */
+    private android.widget.ImageView themeToggle() {
+        final boolean dark = prefs.isDarkMode(c);
+        final android.widget.ImageView btn = Ui.icon(c,
+                dark ? R.drawable.ic_sun : R.drawable.ic_moon,
+                dark ? Palette.gold : Palette.goldDeep, 18);
+        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 12, c),
+                Ui.alpha(0xFFC9A227, 0.28f)));
+        btn.setPadding(dp(8), dp(8), dp(8), dp(8));
+        Ui.tapTarget(btn);
+        btn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean goLight = prefs.isDarkMode(c);
+                prefs.setThemeMode(goLight ? 1 : 2);
+                Ui.toast(c, goLight ? "الوضع الفاتح" : "الوضع الغامق");
+                act.refreshTheme();
+            }
+        });
+        return btn;
     }
 
     private long epochFor(Calendar day, double hours) {

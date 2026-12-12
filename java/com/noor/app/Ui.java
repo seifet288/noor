@@ -21,6 +21,9 @@ import android.widget.Toast;
 
 public final class Ui {
 
+    /** Views that already carry the press animation, so it is never attached twice. */
+    private static final java.util.WeakHashMap<View, Boolean> PRESS_ATTACHED = new java.util.WeakHashMap<>();
+
     private Ui() {}
 
     public static int dp(Context c, float v) {
@@ -149,6 +152,7 @@ public final class Ui {
         int pad = dp(c, 11);
         iv.setPadding(pad, pad, pad, pad);
         iv.setLayoutParams(new LinearLayout.LayoutParams(box, box));
+        pressFeedback(iv);
         return iv;
     }
 
@@ -166,28 +170,68 @@ public final class Ui {
         v.setMinimumWidth(min);
         v.setMinimumHeight(min);
         v.setClickable(true);
-        soundOnTap(v);
+        pressFeedback(v);
     }
 
     /**
-     * Plays the click sound only when a real interactive element is tapped: a short press
-     * that does not turn into a scroll. Never on empty space or plain text.
+     * The one press animation for the whole app: the element shrinks to 0.96 in 90ms and
+     * settles back in 140ms. The listener returns false, so the click and any list scrolling
+     * happen at full speed; this is only what the eye sees.
      */
-    public static void soundOnTap(final View v) {
+    public static void pressFeedback(final View v) {
+        if (v == null) return;
+        synchronized (PRESS_ATTACHED) {
+            if (PRESS_ATTACHED.containsKey(v)) return;
+            PRESS_ATTACHED.put(v, Boolean.TRUE);
+        }
+        // A light gold ripple over whatever background the element already has.
+        try {
+            if (v.getForeground() == null && !(v.getBackground() instanceof android.graphics.drawable.RippleDrawable)) {
+                v.setForeground(new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(alpha(Palette.gold, 0.18f)), null, null));
+            }
+        } catch (Throwable ignored) { }
         v.setOnTouchListener(new View.OnTouchListener() {
             private float dx, dy;
+            private boolean dragged;
             @Override public boolean onTouch(View view, android.view.MotionEvent e) {
-                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
-                    dx = e.getRawX();
-                    dy = e.getRawY();
-                } else if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP) {
-                    if (Math.abs(e.getRawX() - dx) < 24 && Math.abs(e.getRawY() - dy) < 24) {
-                        TouchSound.play();
-                    }
+                switch (e.getActionMasked()) {
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        dx = e.getRawX();
+                        dy = e.getRawY();
+                        dragged = false;
+                        view.animate().cancel();
+                        view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90)
+                                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                        break;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                        if (Math.abs(e.getRawX() - dx) > dp(view.getContext(), 12)
+                                || Math.abs(e.getRawY() - dy) > dp(view.getContext(), 12)) {
+                            dragged = true;
+                        }
+                        break;
+                    case android.view.MotionEvent.ACTION_UP:
+                        settle(view);
+                        if (!dragged) TouchSound.play();
+                        break;
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        settle(view);
+                        break;
                 }
                 return false;
             }
+
+            private void settle(View view) {
+                view.animate().cancel();
+                view.animate().scaleX(1f).scaleY(1f).setDuration(140)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+            }
         });
+    }
+
+    /** Kept for older call sites: the click sound is part of pressFeedback now. */
+    public static void soundOnTap(final View v) {
+        pressFeedback(v);
     }
 
     /** Chip/row selection: gold fill, gold text and a gold edge when on; muted when off. */
@@ -243,28 +287,9 @@ public final class Ui {
     }
 
     public static void pressScale(final View v) {
-        v.setOnTouchListener(new android.view.View.OnTouchListener() {
-            private float dx, dy;
-            @Override
-            public boolean onTouch(View view, android.view.MotionEvent e) {
-                if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                    dx = e.getRawX();
-                    dy = e.getRawY();
-                    view.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start();
-                } else if (e.getAction() == android.view.MotionEvent.ACTION_UP
-                        || e.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
-                    if (e.getAction() == android.view.MotionEvent.ACTION_UP
-                            && Math.abs(e.getRawX() - dx) < 24 && Math.abs(e.getRawY() - dy) < 24) {
-                        TouchSound.play();
-                    }
-                }
-                return false;
-            }
-        });
+        pressFeedback(v);
     }
 
-    /** Pop a play/pause control: 0.85 -> 1.15 -> 1 with a colour flash, ~230ms. */
     public static void pop(View v) {
         v.animate().cancel();
         v.setScaleX(0.85f);
