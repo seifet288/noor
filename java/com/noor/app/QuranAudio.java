@@ -62,6 +62,91 @@ public class QuranAudio {
     public int ayah() { return ayah; }
     public boolean isPlaying() { return playing; }
 
+    /** Playhead inside the current ayah, for the media notification's progress bar. */
+    public int position() {
+        try { return mp != null ? Math.max(0, mp.getCurrentPosition()) : 0; } catch (Exception e) { return 0; }
+    }
+
+    /** Length of the current ayah; 0 until the player knows it. */
+    public int duration() {
+        try { return mp != null ? Math.max(0, mp.getDuration()) : 0; } catch (Exception e) { return 0; }
+    }
+
+    // ---- the surah timeline -------------------------------------------------------------
+    // Every ayah's length is remembered on the device the first time it is prepared, so the
+    // elapsed/total pair can show the whole surah instead of guessing.
+
+    private static final String DUR_STORE = "noor_ayah_durations";
+    private java.util.HashMap<String, Integer> durCache;
+
+    private java.util.HashMap<String, Integer> durs() {
+        if (durCache == null) {
+            durCache = new java.util.HashMap<>();
+            if (App.I != null) {
+                android.content.SharedPreferences sp = App.I.getSharedPreferences(DUR_STORE, 0);
+                for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                    Object v = e.getValue();
+                    if (v instanceof Integer) durCache.put(e.getKey(), (Integer) v);
+                }
+            }
+        }
+        return durCache;
+    }
+
+    private static String durKey(int s, int ay) { return s + "_" + ay; }
+
+    private int durOf(int s, int ay) {
+        if (s == surah && ay == ayah) {
+            int live = duration();
+            if (live > 0) { rememberDur(s, ay, live); return live; }
+        }
+        Integer v = durs().get(durKey(s, ay));
+        return v == null ? -1 : v;
+    }
+
+    private void rememberDur(int s, int ay, int ms) {
+        if (ms <= 0) return;
+        String k = durKey(s, ay);
+        Integer old = durs().get(k);
+        if (old != null && Math.abs(old - ms) < 1000) return;
+        durs().put(k, ms);
+        if (App.I != null) App.I.getSharedPreferences(DUR_STORE, 0).edit().putInt(k, ms).apply();
+    }
+
+    /** Whole surah in ms, or -1 while any ayah of it has never been played on this device. */
+    public int totalMs() {
+        if (surah <= 0 || App.I == null) return -1;
+        int count = App.I.quran.surah(surah).ayahCount;
+        int sum = 0;
+        for (int i = 1; i <= count; i++) {
+            int d = durOf(surah, i);
+            if (d <= 0) return -1;
+            sum += d;
+        }
+        return sum;
+    }
+
+    /** Played part of the surah: the finished ayahs plus the playhead in the current one. */
+    public int elapsedMs() {
+        if (surah <= 0) return -1;
+        int sum = 0;
+        for (int i = 1; i < ayah; i++) {
+            int d = durOf(surah, i);
+            if (d <= 0) return -1;
+            sum += d;
+        }
+        return sum + position();
+    }
+
+    /** 0:48 / 1:12:05, or --:-- when the length is not known yet. */
+    public static String clock(int ms) {
+        if (ms < 0) return "--:--";
+        int t = ms / 1000;
+        int h = t / 3600, m = (t % 3600) / 60, sec = t % 60;
+        if (h > 0) return h + ":" + (m < 10 ? "0" + m : String.valueOf(m)) + ":" + (sec < 10 ? "0" + sec : String.valueOf(sec));
+        return m + ":" + (sec < 10 ? "0" + sec : String.valueOf(sec));
+    }
+
     public static String url(int surah, int ayah, int reciterIdx) {
         String dir = DIRS[Math.max(0, Math.min(DIRS.length - 1, reciterIdx))];
         String s = surah < 10 ? "00" + surah : (surah < 100 ? "0" + surah : "" + surah);

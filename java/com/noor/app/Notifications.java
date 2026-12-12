@@ -11,6 +11,8 @@ import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.view.View;
+import android.widget.RemoteViews;
 
 import java.util.Calendar;
 import java.util.List;
@@ -185,58 +187,92 @@ public class Notifications {
         return PendingIntent.getActivity(c, 9002, i, flags);
     }
 
-    public static void showPrayer(Context c, String name, String time) {
+    public static void showPrayer(Context c, String name, String time, String city) {
         ensureChannels(c);
         Prefs p = prefsOf(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(c, prayerChannelId(p))
                 : new Notification.Builder(c);
+        String title = "موعد أذان " + name;
+        String sub = line(time, city);
         b.setSmallIcon(R.drawable.ic_stat_noor)
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setContentTitle("موعد أذان " + name)
-                .setContentText(prayerLine(c, time))
+                .setContentTitle(title)
+                .setContentText(sub)
                 .setContentIntent(prayerTimesIntent(c))
                 .setAutoCancel(true)
                 .setWhen(System.currentTimeMillis())
-                .setShowWhen(true);
+                .setShowWhen(true)
+                .setColor(0xFFC9A227);
         if (Build.VERSION.SDK_INT < 26) {
             b.setPriority(Notification.PRIORITY_HIGH);
             Uri s = prayerSound(c, p);
             if (s != null) b.setSound(s);
             b.setDefaults(Notification.DEFAULT_VIBRATE);
         }
+        // Silent mode has nothing to stop, so the card keeps the same look without the button.
+        if (Build.VERSION.SDK_INT >= 24) {
+            b.setStyle(new Notification.DecoratedCustomViewStyle())
+                    .setCustomContentView(adhanViews(c, R.layout.notif_adhan_compact, title, sub, null))
+                    .setCustomBigContentView(adhanViews(c, R.layout.notif_adhan, title, sub, null));
+        }
         nm.notify(name.hashCode(), b.build());
     }
 
-    /** "٥:١٢ ص · الجيزة" - the time when we know it, the city always. */
-    private static String prayerLine(Context c, String time) {
-        Prefs p = prefsOf(c);
-        String city = p.cityName();
-        if (time == null || time.length() == 0) return city;
-        return time + " · " + city;
+    /** "٤:٥٦ م · الجيزة" — the time this alarm was computed for and the city it belongs to. */
+    private static String line(String time, String city) {
+        String place = city == null ? "" : city;
+        if (time == null || time.length() == 0) return place;
+        return time + " · " + place;
+    }
+
+    /** One of the two adhan card layouts; a null stop intent hides the button. */
+    private static RemoteViews adhanViews(Context c, int layout, String title, String sub, PendingIntent stop) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
+        v.setTextViewText(R.id.n_title, title);
+        v.setTextViewText(R.id.n_sub, sub);
+        if (stop != null) {
+            v.setTextViewText(R.id.n_stop, "إيقاف الأذان");
+            v.setOnClickPendingIntent(R.id.n_stop, stop);
+        } else {
+            v.setViewVisibility(R.id.n_stop, View.GONE);
+        }
+        return v;
     }
 
     /** Notification shown while the adhan plays (silent channel: the sound comes from the service). */
-    public static Notification buildAdhanNotification(Context c, String name, String time) {
+    public static Notification buildAdhanNotification(Context c, String name, String time, String city) {
         ensureChannels(c);
         Prefs p = prefsOf(c);
+        String title = "موعد أذان " + name;
+        String sub = line(time, city);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(c, adhanServiceChannelId(p))
                 : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_noor)
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setContentTitle("موعد أذان " + name)
-                .setContentText(prayerLine(c, time))
+                .setContentTitle(title)
+                .setContentText(sub)
                 .setContentIntent(prayerTimesIntent(c))
                 .setOngoing(true)
-                .setShowWhen(false);
+                .setShowWhen(false)
+                .setColor(0xFFC9A227)
+                .setVisibility(Notification.VISIBILITY_PUBLIC);
+
         Intent stop = new Intent(c, AdhanService.class);
         stop.setAction(AdhanService.ACTION_STOP);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-        b.addAction(new Notification.Action.Builder(null, "إيقاف الأذان",
-                PendingIntent.getService(c, 8802, stop, flags)).build());
+        PendingIntent stopPi = PendingIntent.getService(c, 8802, stop, flags);
+
+        if (Build.VERSION.SDK_INT >= 24) {
+            b.setStyle(new Notification.DecoratedCustomViewStyle())
+                    .setCustomContentView(adhanViews(c, R.layout.notif_adhan_compact, title, sub, stopPi))
+                    .setCustomBigContentView(adhanViews(c, R.layout.notif_adhan, title, sub, stopPi));
+        } else {
+            b.addAction(new Notification.Action.Builder(null, "إيقاف الأذان", stopPi).build());
+        }
         return b.build();
     }
 
@@ -278,6 +314,27 @@ public class Notifications {
             b.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
         }
         nm.notify(7722, b.build());
+    }
+
+    /**
+     * A prayer alarm carries the city, the method and the moment it was computed for, so the
+     * receiver can tell a still-valid schedule from one made before the user changed either.
+     */
+    private static PendingIntent prayerAlarmIntent(Context c, int code, String action, int idx,
+                                                   Prefs prefs, long at) {
+        Intent i = new Intent(c, PrayerReceiver.class);
+        i.setAction(action);
+        i.putExtra("name", PrayerCalculator.NAMES[idx]);
+        i.putExtra("idx", idx);
+        i.putExtra("city", prefs.cityName());
+        i.putExtra("method", prefs.method());
+        i.putExtra("at", at);
+        i.putExtra("lat", prefs.cityLat());
+        i.putExtra("lon", prefs.cityLon());
+        i.putExtra("tz", prefs.cityTz());
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getBroadcast(c, code, i, flags);
     }
 
     private static PendingIntent alarmIntent(Context c, Class<?> receiver, int code, String action, String name) {
@@ -362,8 +419,8 @@ public class Notifications {
                 at.set(Calendar.MILLISECOND, 0);
                 long trigger = at.getTimeInMillis() + Math.round(times[i] * 3600000.0);
                 if (trigger <= now + 3000) continue;
-                PendingIntent pi = alarmIntent(c, PrayerReceiver.class, 100 * day + i,
-                        "noor.PRAYER." + i + "." + day, PrayerCalculator.NAMES[i]);
+                PendingIntent pi = prayerAlarmIntent(c, 100 * day + i,
+                        "noor.PRAYER." + i + "." + day, i, prefs, trigger);
                 setAlarm(c, trigger, pi, true);
             }
         }

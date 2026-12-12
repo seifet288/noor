@@ -43,19 +43,21 @@ public class AdhanService extends Service {
         }
         String name = intent != null ? intent.getStringExtra("name") : null;
         String time = intent != null ? intent.getStringExtra("time") : "";
+        String city = intent != null ? intent.getStringExtra("city") : null;
+        if (city == null || city.length() == 0) city = new Prefs(this).cityName();
         int res = intent != null ? intent.getIntExtra("res", R.raw.adhan_full) : R.raw.adhan_full;
         if (name == null) name = "الصلاة";
 
         try {
             if (Build.VERSION.SDK_INT >= 29) {
-                startForeground(NOTIF_ID, Notifications.buildAdhanNotification(this, name, time),
+                startForeground(NOTIF_ID, Notifications.buildAdhanNotification(this, name, time, city),
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             } else {
-                startForeground(NOTIF_ID, Notifications.buildAdhanNotification(this, name, time));
+                startForeground(NOTIF_ID, Notifications.buildAdhanNotification(this, name, time, city));
             }
         } catch (Throwable t) {
             // no foreground start: fall back to the notification sound so the prayer is never silent
-            Notifications.showPrayer(this, name, time);
+            Notifications.showPrayer(this, name, time, city);
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -194,7 +196,7 @@ public class AdhanService extends Service {
             });
             mp.prepareAsync();
         } catch (Throwable t) {
-            Notifications.showPrayer(this, "الصلاة", "");
+            Notifications.showPrayer(this, "الصلاة", "", new Prefs(this).cityName());
             stopSelf();
         } finally {
             if (afd != null) try { afd.close(); } catch (Throwable ignored) { }

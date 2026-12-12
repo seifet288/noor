@@ -14,6 +14,7 @@ import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.IBinder;
+import android.widget.RemoteViews;
 
 /**
  * Foreground media service for the Quran recitation: a MediaSession plus a MediaStyle
@@ -36,6 +37,12 @@ public class QuranService extends Service {
 
     private MediaSession session;
     private boolean foreground;
+
+    /** One tick a second while it plays, so the elapsed time and the bar keep moving. */
+    private final android.os.Handler tick = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable ticker = new Runnable() {
+        @Override public void run() { refresh(); }
+    };
 
     public static boolean alive() { return instance != null; }
 
@@ -100,14 +107,27 @@ public class QuranService extends Service {
         int count = Math.max(1, App.I.quran.surah(s).ayahCount);
         String surahName = "سورة " + App.I.quran.surah(s).name;
         String reciter = QuranAudio.RECITERS[Math.max(0, Math.min(QuranAudio.RECITERS.length - 1, a.reciter()))];
+        String meta = "الآية " + ay + " من " + count;
+
+        int durMs = a.duration();
+        int posMs = a.position();
+        int total = a.totalMs();
+        int elapsed = a.elapsedMs();
+        // The whole surah is only shown once every ayah's length is known; until then the
+        // numbers stay --:-- and the bar follows the ayah that is actually playing.
+        boolean wholeSurah = total > 0 && elapsed >= 0;
+        String elapsedTxt = wholeSurah ? QuranAudio.clock(elapsed) : "--:--";
+        String totalTxt = wholeSurah ? QuranAudio.clock(total) : "--:--";
+        int barMax = wholeSurah ? total : Math.max(1, durMs);
+        int barProgress = wholeSurah ? Math.min(elapsed, total) : Math.min(posMs, barMax);
 
         session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, surahName)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, reciter)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, "الآية " + ay + " من " + count)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, meta)
                 .putLong(MediaMetadata.METADATA_KEY_TRACK_NUMBER, ay)
                 .putLong(MediaMetadata.METADATA_KEY_NUM_TRACKS, count)
-                .putLong(MediaMetadata.METADATA_KEY_DURATION, count)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, durMs)
                 .build());
 
         session.setPlaybackState(new PlaybackState.Builder()
@@ -115,33 +135,12 @@ public class QuranService extends Service {
                         | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
                         | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
                 .setState(a.isPlaying() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
-                        Math.max(0, ay - 1), a.isPlaying() ? 1f : 0f)
+                        posMs, a.isPlaying() ? 1f : 0f, android.os.SystemClock.elapsedRealtime())
                 .build());
 
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-        b.setSmallIcon(R.drawable.ic_crescent_logo)
-                .setContentTitle(surahName)
-                .setContentText(reciter)
-                .setSubText("الآية " + ay + " من " + count)
-                .setContentIntent(openIntent())
-                .setDeleteIntent(action(ACTION_HIDE))
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setOnlyAlertOnce(true)
-                .setOngoing(a.isPlaying())
-                .setColor(0xFFC9A227)
-                .setColorized(false)
-                .setLargeIcon(art())
-                .setProgress(count, Math.max(0, ay - 1), false)
-                .addAction(R.drawable.ic_med_prev, "السابقة", action(ACTION_PREV))
-                .addAction(a.isPlaying() ? R.drawable.ic_med_pause : R.drawable.ic_med_play,
-                        a.isPlaying() ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
-                .addAction(R.drawable.ic_med_next, "التالية", action(ACTION_NEXT))
-                .setStyle(new Notification.MediaStyle()
-                        .setMediaSession(session.getSessionToken())
-                        .setShowActionsInCompactView(0, 1, 2));
+        Notification n = buildNotification(surahName, reciter, meta, elapsedTxt, totalTxt,
+                barMax, barProgress, a.isPlaying());
 
-        Notification n = b.build();
         if (a.isPlaying()) {
             startForeground(NOTIF_ID, n);
             foreground = true;
@@ -152,6 +151,54 @@ public class QuranService extends Service {
             startForeground(NOTIF_ID, n);
             foreground = true;
         }
+
+        tick.removeCallbacks(ticker);
+        if (a.isPlaying()) tick.postDelayed(ticker, 1000L);
+    }
+
+    /**
+     * The player card: cover, surah, reciter, ayah, the elapsed/total pair beside the progress
+     * bar, and three round controls. Custom views because the system's media layout has no
+     * place for the two time labels.
+     */
+    private Notification buildNotification(String title, String sub, String meta,
+                                           String elapsedTxt, String totalTxt,
+                                           int barMax, int barProgress, boolean playing) {
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+        b.setSmallIcon(R.drawable.ic_crescent_logo)
+                .setContentTitle(title)
+                .setContentText(sub)
+                .setSubText(meta)
+                .setContentIntent(openIntent())
+                .setDeleteIntent(action(ACTION_HIDE))
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setOngoing(playing)
+                .setShowWhen(false)
+                .setColor(0xFFC9A227);
+
+        RemoteViews big = new RemoteViews(getPackageName(), R.layout.notif_player);
+        big.setTextViewText(R.id.p_title, title);
+        big.setTextViewText(R.id.p_sub, sub);
+        big.setTextViewText(R.id.p_meta, meta);
+        big.setTextViewText(R.id.p_elapsed, elapsedTxt);
+        big.setTextViewText(R.id.p_total, totalTxt);
+        big.setProgressBar(R.id.p_bar, Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false);
+        big.setImageViewResource(R.id.p_toggle_icon, playing ? R.drawable.ic_np_pause : R.drawable.ic_np_play);
+        big.setOnClickPendingIntent(R.id.p_prev, action(ACTION_PREV));
+        big.setOnClickPendingIntent(R.id.p_toggle, action(ACTION_TOGGLE));
+        big.setOnClickPendingIntent(R.id.p_next, action(ACTION_NEXT));
+
+        RemoteViews small = new RemoteViews(getPackageName(), R.layout.notif_player_compact);
+        small.setTextViewText(R.id.c_title, title);
+        small.setTextViewText(R.id.c_sub, elapsedTxt + " / " + totalTxt + " · " + meta);
+        small.setImageViewResource(R.id.c_toggle_icon, playing ? R.drawable.ic_np_pause : R.drawable.ic_np_play);
+        small.setOnClickPendingIntent(R.id.c_toggle, action(ACTION_TOGGLE));
+
+        b.setCustomContentView(small);
+        b.setCustomBigContentView(big);
+        return b.build();
     }
 
     private Bitmap artCache;
@@ -169,6 +216,7 @@ public class QuranService extends Service {
     }
 
     private void teardown() {
+        tick.removeCallbacks(ticker);
         try { stopForeground(true); } catch (Exception ignored) { }
         foreground = false;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -177,6 +225,7 @@ public class QuranService extends Service {
     }
 
     @Override public void onDestroy() {
+        tick.removeCallbacks(ticker);
         try { stopForeground(true); } catch (Exception ignored) { }
         try {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);

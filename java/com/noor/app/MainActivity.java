@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == 4201) {
             boolean granted = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
-            LocationHelper.onPermissionResult(granted);
+            LocationHelper.onPermissionResult(this, granted);
         }
         // The permission dialog does not pause and resume the activity, so the setup screen
         // has to be told to re-read the state or it keeps showing the old one.
@@ -205,7 +205,12 @@ public class MainActivity extends Activity {
 
     private long lastPushAt;
 
-    public void push(Screen s) {
+    /** Which way the incoming screen slides: +1 forward (from the right in RTL), -1 back. */
+    private int pushDir;
+
+    public void push(Screen s) { push(s, 0); }
+
+    public void push(Screen s, int dir) {
         // A fast double tap used to push the same screen twice, so the first back
         // press looked like it did nothing.
         long now = System.currentTimeMillis();
@@ -213,15 +218,19 @@ public class MainActivity extends Activity {
         lastPushAt = now;
         if (!stack.isEmpty()) stack.get(stack.size() - 1).onHide();
         stack.add(s);
+        pushDir = dir;
         show(s, true);
+        pushDir = 0;
         updateNav();
     }
 
     /** Swap the top screen for another one in place: no stack growth, one animation. */
-    public void replace(Screen s) {
+    public void replace(Screen s) { replace(s, 0); }
+
+    public void replace(Screen s, int dir) {
         if (stack.size() > 1) popInternal();
         lastPushAt = 0;
-        push(s);
+        push(s, dir);
     }
 
     public void pop() {
@@ -264,16 +273,18 @@ public class MainActivity extends Activity {
         View v = s.view();
         if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
         host.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        final float slideIn = pushDir == 0 ? Ui.dpf(this, -34) : Ui.dpf(this, pushDir > 0 ? 72 : -72);
         if (animate) {
             v.setAlpha(0f);
-            v.setTranslationX(Ui.dpf(this, -34));
+            v.setTranslationX(slideIn);
             v.animate().alpha(1f).translationX(0f).setDuration(280).start();
         }
         for (int i = host.getChildCount() - 1; i >= 0; i--) {
             View child = host.getChildAt(i);
             if (child != v) {
                 final View gone = child;
-                gone.animate().alpha(0f).setDuration(160).withEndAction(new Runnable() {
+                // A directional push carries the old screen out the other side.
+                gone.animate().alpha(0f).translationX(-slideIn).setDuration(200).withEndAction(new Runnable() {
                     @Override public void run() {
                         // If the user pressed back while this fade-out was still running the
                         // view is on top again: never remove it, or the host is left blank.

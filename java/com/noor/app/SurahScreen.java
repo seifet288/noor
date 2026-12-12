@@ -31,6 +31,9 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     private int hiPos = -1;
     private int pendingHi = -1;
     private long lastUserScrollAt;
+    /** The ayah the reading controls are on; follows playback when it plays. */
+    private int currentAyah = 1;
+    private TextView posLabel;
 
     public SurahScreen(MainActivity a, int surah, int ayah) {
         super(a);
@@ -150,6 +153,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
         audioBar = buildAudioBar();
         root.addView(audioBar);
+        root.addView(ayahNavRow());
 
         LinearLayout navBar = Ui.row(c);
         navBar.setBackgroundColor(Palette.surface);
@@ -159,7 +163,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         Ui.tapTarget(prev);
         prev.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (surah > 1) { act.replace(new SurahScreen(act, surah - 1, 1)); }
+                if (surah > 1) { act.replace(new SurahScreen(act, surah - 1, 1), -1); }
             }
         });
         navBar.addView(prev, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -169,7 +173,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         Ui.tapTarget(next);
         next.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (surah < 114) { act.replace(new SurahScreen(act, surah + 1, 1)); }
+                if (surah < 114) { act.replace(new SurahScreen(act, surah + 1, 1), 1); }
             }
         });
         navBar.addView(next, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -189,8 +193,100 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 list.setSelectionFromTop(pos, offset);
             }
         });
-        prefs.setLastRead(surah, Math.max(1, startAyah));
+        currentAyah = Math.max(1, startAyah);
+        prefs.setLastRead(surah, currentAyah);
         return root;
+    }
+
+    /** السابق · الآية ٣ من ١١٠ · التالي — reading controls that slide the page the way you moved. */
+    private View ayahNavRow() {
+        LinearLayout row = Ui.row(c);
+        row.setBackgroundColor(Palette.surface);
+        row.setPadding(dp(12), dp(8), dp(12), dp(8));
+
+        TextView prev = pill("السابق");
+        prev.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { Ui.bounce(v); step(-1); }
+        });
+        row.addView(prev);
+
+        posLabel = Ui.t(c, posText(), 11.5f, Palette.textMuted, Fonts.ui(c));
+        posLabel.setGravity(Gravity.CENTER);
+        row.addView(posLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView next = pill("التالي");
+        next.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { Ui.bounce(v); step(1); }
+        });
+        row.addView(next);
+        return row;
+    }
+
+    private TextView pill(String label) {
+        TextView t = Ui.t(c, label, 12.5f, Palette.gold, Fonts.uiBold(c));
+        t.setBackground(Ui.rippleDrawable(c,
+                Ui.bgStroke(Ui.alpha(Palette.gold, 0.12f), 14, Ui.alpha(Palette.gold, 0.45f), 1, c),
+                Ui.alpha(Palette.gold, 0.2f)));
+        t.setPadding(dp(16), dp(9), dp(16), dp(9));
+        Ui.tapTarget(t);
+        return t;
+    }
+
+    private String posText() {
+        return "الآية " + Ui.arabicNum(currentAyah) + " من " + Ui.arabicNum(ayahs.length);
+    }
+
+    /** Next/previous: one ayah at a time, rolling into the neighbouring surah at the edges. */
+    private void step(int delta) {
+        int target = currentAyah + delta;
+        if (target < 1) {
+            if (surah > 1) act.replace(new SurahScreen(act, surah - 1, App.I.quran.surah(surah - 1).ayahCount), -1);
+            else Ui.toast(c, "دي أول سورة");
+            return;
+        }
+        if (target > ayahs.length) {
+            if (surah < 114) act.replace(new SurahScreen(act, surah + 1, 1), 1);
+            else Ui.toast(c, "دي آخر سورة");
+            return;
+        }
+        slideTo(target, delta);
+    }
+
+    /**
+     * 280ms in two beats: the page leaves the way you moved, the new ayah arrives from the
+     * other side and settles in the middle. The playback highlight keeps its own fade, so the
+     * two never fight over the same property.
+     */
+    private void slideTo(final int ayah, final int dir) {
+        if (list == null) return;
+        final int w = list.getWidth() > 0 ? list.getWidth() : dp(320);
+        list.animate().cancel();
+        list.animate().translationX(-dir * w * 0.30f).alpha(0.12f).setDuration(130)
+                .withEndAction(new Runnable() {
+                    @Override public void run() {
+                        currentAyah = ayah;
+                        if (posLabel != null) posLabel.setText(posText());
+                        prefs.setLastRead(surah, ayah);
+                        if (App.I.audio.isPlaying()) App.I.audio.play(surah, ayah);
+                        centerNow(ayah);
+                        list.setTranslationX(dir * w * 0.30f);
+                        list.setAlpha(0.12f);
+                        list.animate().translationX(0f).alpha(1f).setDuration(150)
+                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                                .start();
+                    }
+                }).start();
+    }
+
+    /** Puts the ayah in the middle of the screen at once, ignoring the "user is scrolling" guard. */
+    private void centerNow(int ayah) {
+        if (list == null) return;
+        int pos = ayah - 1 + list.getHeaderViewsCount();
+        int rowH = dp(120);
+        View f = list.getChildAt(0);
+        if (f != null && f.getHeight() > 0) rowH = f.getHeight();
+        int offset = Math.max(0, (list.getHeight() - rowH) / 2);
+        list.setSelectionFromTop(pos, offset);
     }
 
     private View ayahView(int position) {
@@ -377,6 +473,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
     @Override public void onAyahChanged(final int s, final int a) {
         playingAyah = a;
+        currentAyah = a;
+        if (posLabel != null) posLabel.setText(posText());
         if (audioLabel != null) audioLabel.setText("الآية " + a);
         moveHighlight(a);
         if (list != null) list.post(new Runnable() {

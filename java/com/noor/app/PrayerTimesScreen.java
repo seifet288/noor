@@ -1,5 +1,9 @@
 package com.noor.app;
 
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -135,23 +139,108 @@ public class PrayerTimesScreen extends Screen {
         content.addView(actionRow("المدينة", prefs.cityName(), new Runnable() {
             @Override public void run() { chooseCity(); }
         }));
-        content.addView(actionRow("استخدام موقعي الحالي", prefs.useGps() ? "مُفعّل" : "غير مُفعّل", new Runnable() {
-            @Override public void run() { LocationHelper.requestGps(act, new LocationHelper.Callback() {
-                @Override public void onLocation(double lat, double lon, String label) {
-                    prefs.setGps(lat, lon, label);
-                    Ui.toast(c, "تم تحديث الموقع: " + label);
-                    act.pop();
-                    act.push(new PrayerTimesScreen(act));
-                }
-                @Override public void onError(String message) { Ui.toast(c, message); }
-            }); }
-        }));
+        content.addView(gpsRow());
 
         TextView note = Ui.t(c, "الحساب يتم على الجهاز حسب إحداثيات المدينة وطريقة الحساب المختارة. الهيئة المصرية العامة للمساحة هي الافتراضية في مصر.",
                 10.5f, Palette.textFaint, Fonts.ui(c));
         note.setPadding(0, dp(14), 0, 0);
         content.addView(note);
         return sv;
+    }
+
+    /** The "use my location" row: shows the state, and does the asking, the waiting and the failure. */
+    private View gpsRow() {
+        LinearLayout row = Ui.row(c);
+        row.setBackground(Ui.rippleDrawable(c, Ui.bgStroke(Palette.surface, 16, Palette.stroke, 1, c), Ui.alpha(Palette.gold, 0.1f)));
+        row.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(8);
+        row.setLayoutParams(lp);
+        row.addView(Ui.t(c, "استخدام موقعي الحالي", 13, Palette.textMuted, Fonts.ui(c)));
+
+        final TextView value = Ui.title(c, gpsLabel(), 12.5f, prefs.useGps() ? Palette.gold : Palette.text);
+        value.setGravity(Gravity.END);
+        row.addView(value, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(Ui.icon(c, R.drawable.ic_location, prefs.useGps() ? Palette.gold : Palette.textFaint, 15));
+
+        Ui.tapTarget(row);
+        row.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (prefs.useGps()) gpsActiveDialog(value);
+                else startGps(value);
+            }
+        });
+        return row;
+    }
+
+    private String gpsLabel() {
+        return prefs.useGps() ? "مفعّل — " + prefs.cityName() : "غير مفعّل";
+    }
+
+    /** Asks for the permission if needed, then waits for a fix with a visible "searching" state. */
+    private void startGps(final TextView value) {
+        value.setTextColor(Palette.textMuted);
+        value.setText("بندور على موقعك…");
+        LocationHelper.requestGps(act, new LocationHelper.Callback() {
+            @Override public void onStart() {
+                value.setTextColor(Palette.textMuted);
+                value.setText("بندور على موقعك…");
+            }
+
+            @Override public void onLocation(double lat, double lon, CitiesRepo.City nearest) {
+                String name = nearest != null ? nearest.name : prefs.cityName();
+                String tz = nearest != null && nearest.tz != null && nearest.tz.length() > 0
+                        ? nearest.tz : prefs.cityTz();
+                prefs.setGps(lat, lon, name, tz);
+                prefs.setCityChosen(true);
+                Notifications.scheduleAll(c);
+                Ui.toast(c, "تم تحديد " + name + " — المواقيت اتحدثت");
+                act.pop();
+                act.push(new PrayerTimesScreen(act));
+            }
+
+            @Override public void onError(String message, String settingsAction) {
+                value.setTextColor(prefs.useGps() ? Palette.gold : Palette.text);
+                value.setText(gpsLabel());
+                Ui.toast(c, message);
+                if (settingsAction != null) settingsDialog(message, settingsAction);
+            }
+        });
+    }
+
+    private void gpsActiveDialog(final TextView value) {
+        Ui.dialog(c).setTitle("استخدام موقعي الحالي")
+                .setMessage("المواقيت محسوبة على " + prefs.cityName() + " من موقعك. تحب تحدّثه؟")
+                .setPositiveButton("تحديث الموقع", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { startGps(value); }
+                })
+                .setNeutralButton("اختيار مدينة يدويًا", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { chooseCity(); }
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
+    }
+
+    /** Last resort when only a system screen can fix it (permission revoked, or location switched off). */
+    private void settingsDialog(String message, final String which) {
+        Ui.dialog(c).setTitle("إعدادات الموقع")
+                .setMessage(message)
+                .setPositiveButton("فتح الإعدادات", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        try {
+                            Intent i = LocationHelper.SETTINGS_LOCATION.equals(which)
+                                    ? new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                    : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.parse("package:" + c.getPackageName()));
+                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            c.startActivity(i);
+                        } catch (Exception ignored) { }
+                    }
+                })
+                .setNegativeButton("اختيار المدينة يدويًا", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { chooseCity(); }
+                })
+                .show();
     }
 
     private View actionRow(String label, String value, final Runnable action) {

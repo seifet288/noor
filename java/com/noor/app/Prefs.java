@@ -53,10 +53,17 @@ public class Prefs {
                 .putFloat("cityLon", (float) lon).putString("cityTz", tz).putBoolean("useGps", false).apply();
     }
 
-    public void setGps(double lat, double lon, String name) {
-        sp.edit().putFloat("cityLat", (float) lat).putFloat("cityLon", (float) lon)
-                .putString("cityName", name).putBoolean("useGps", true).apply();
+    /** A fix from the device: the nearest city supplies the name and the time zone. */
+    public void setGps(double lat, double lon, String name, String tz) {
+        android.content.SharedPreferences.Editor e = sp.edit().putFloat("cityLat", (float) lat)
+                .putFloat("cityLon", (float) lon).putString("cityName", name).putBoolean("useGps", true);
+        if (tz != null && tz.length() > 0) e.putString("cityTz", tz);
+        e.apply();
     }
+
+    /** True once the location permission dialog was shown, so a refusal can be told apart from a first ask. */
+    public boolean gpsAsked() { return gb("gpsAsked", false); }
+    public void setGpsAsked(boolean v) { sb("gpsAsked", v); }
 
     public int lastSurah() { return gi("lastSurah", 1); }
     public int lastAyah() { return gi("lastAyah", 1); }
