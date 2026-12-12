@@ -20,6 +20,8 @@ public class FastingScreen extends Screen {
         super(a);
     }
 
+    @Override public int tab() { return 5; }
+
     @Override
     protected View onCreate() {
         LinearLayout root = Ui.col(c);

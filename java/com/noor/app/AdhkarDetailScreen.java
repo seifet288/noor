@@ -34,8 +34,7 @@ public class AdhkarDetailScreen extends Screen {
         LinearLayout bar = Ui.row(c);
         bar.setBackgroundColor(Palette.bg);
         bar.setPadding(dp(14), dp(12), dp(14), dp(10));
-        android.widget.ImageView back = Ui.icon(c, R.drawable.ic_back, Palette.text, 22);
-        back.setPadding(dp(2), dp(2), dp(2), dp(2));
+        android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.pop(); }
         });

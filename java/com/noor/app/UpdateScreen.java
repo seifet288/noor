@@ -41,7 +41,7 @@ public class UpdateScreen extends Screen {
 
         LinearLayout bar0 = Ui.row(c);
         bar0.setPadding(dp(14), dp(12), dp(14), dp(8));
-        android.widget.ImageView back = Ui.icon(c, R.drawable.ic_back, Palette.text, 22);
+        android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.pop(); }
         });

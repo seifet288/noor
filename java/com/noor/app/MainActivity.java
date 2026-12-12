@@ -241,6 +241,10 @@ public class MainActivity extends Activity {
     public void pop() {
         if (stack.size() > 1) { popInternal(); return; }
         if (currentTab != 0) { setTab(0, true); return; }
+        // A pushed screen that somehow ended up as the only screen (a deep link, a cleared
+        // stack) must still go back to the home tab instead of trapping the user.
+        Screen root = stack.isEmpty() ? null : stack.get(0);
+        if (root != null && root.tab() < 0) { setTab(0, true); return; }
         finish();
     }
 

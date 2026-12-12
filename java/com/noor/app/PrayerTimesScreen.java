@@ -15,6 +15,8 @@ public class PrayerTimesScreen extends Screen {
 
     private double[] times;
     private Calendar cal;
+    /** Last highlighted prayer, kept across screen builds so the bar can slide instead of jump. */
+    private static int lastNextIdx = -1;
 
     public PrayerTimesScreen(MainActivity a) {
         super(a);
@@ -36,8 +38,7 @@ public class PrayerTimesScreen extends Screen {
 
         LinearLayout bar = Ui.row(c);
         bar.setPadding(dp(14), dp(12), dp(14), dp(8));
-        android.widget.ImageView back = Ui.icon(c, R.drawable.ic_back, Palette.text, 22);
-        back.setPadding(dp(2), dp(2), dp(2), dp(2));
+        android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
         back.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.pop(); }
         });
@@ -74,14 +75,24 @@ public class PrayerTimesScreen extends Screen {
             if (times[i] > nowH) { nextIdx = i; break; }
         }
 
+        final java.util.List<View> cells = new java.util.ArrayList<>();
+        final java.util.List<View> his = new java.util.ArrayList<>();
         for (int i = 0; i < PrayerCalculator.NAMES.length; i++) {
-            LinearLayout row = Ui.row(c);
             boolean next = i == nextIdx;
-            row.setBackground(Ui.bgStroke(next ? Palette.goldSoft : Palette.surface, 16, Palette.stroke, 1, c));
+            // The gold "next prayer" bar is its own layer so it can fade and slide into place.
+            FrameLayout cell = new FrameLayout(c);
+            View base = new View(c);
+            base.setBackground(Ui.bgStroke(Palette.surface, 16, Palette.stroke, 1, c));
+            cell.addView(base, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            View hi = new View(c);
+            hi.setBackground(Ui.bg(Palette.goldSoft, 16, c));
+            hi.setAlpha(0f);
+            cell.addView(hi, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            LinearLayout row = Ui.row(c);
             row.setPadding(dp(16), dp(14), dp(16), dp(14));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = dp(8);
-            row.setLayoutParams(lp);
+            cell.setLayoutParams(lp);
 
             row.addView(Ui.icon(c, i == 1 ? R.drawable.ic_sun : R.drawable.ic_moon, next ? Palette.goldDeep : Palette.textMuted, 18));
             TextView name = Ui.title(c, PrayerCalculator.NAMES[i], 14, Palette.text);
@@ -96,8 +107,12 @@ public class PrayerTimesScreen extends Screen {
             TextView time = Ui.t(c, PrayerCalculator.format(times[i]), 14.5f, next ? Palette.goldDeep : Palette.text, Fonts.uiBold(c));
             time.setPadding(dp(10), 0, 0, 0);
             row.addView(time);
-            content.addView(row);
+            cell.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            content.addView(cell);
+            cells.add(cell);
+            his.add(hi);
         }
+        animateRows(cells, his, nextIdx);
 
         // method + city
         content.addView(Ui.space(c, 8));
@@ -142,6 +157,35 @@ public class PrayerTimesScreen extends Screen {
             @Override public void onClick(View v) { action.run(); }
         });
         return row;
+    }
+
+    /** Rows slide in one after another (40ms apart, 380ms total), then the gold bar settles. */
+    private void animateRows(final java.util.List<View> cells, final java.util.List<View> his, final int nextIdx) {
+        if (cells.isEmpty()) return;
+        cells.get(0).post(new Runnable() {
+            @Override public void run() {
+                final int step = 40, dur = 180;
+                for (int i = 0; i < cells.size(); i++) {
+                    View v = cells.get(i);
+                    v.setAlpha(0f);
+                    v.setTranslationY(dp(14));
+                    v.animate().alpha(1f).translationY(0f).setStartDelay(i * step).setDuration(dur)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                }
+                if (nextIdx >= 0 && nextIdx < his.size()) {
+                    final View h = his.get(nextIdx);
+                    // Slide in from the side the previous highlight was on, so it reads as a move.
+                    float from = (lastNextIdx >= 0 && lastNextIdx != nextIdx)
+                            ? (nextIdx > lastNextIdx ? dp(10) : -dp(10)) : 0f;
+                    h.setTranslationY(from);
+                    h.setAlpha(0f);
+                    h.animate().alpha(1f).translationY(0f)
+                            .setStartDelay(nextIdx * step + 120).setDuration(280)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                }
+                lastNextIdx = nextIdx;
+            }
+        });
     }
 
     private void chooseMethod() {
