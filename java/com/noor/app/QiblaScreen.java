@@ -21,6 +21,7 @@ public class QiblaScreen extends Screen implements SensorEventListener {
 
     private CompassView compass;
     private TextView reading, distance, stateText, calibrationHint;
+    private View readingCheck;
     private View stateDot, stateCheck;
     private SeekBar manual;
     private LinearLayout manualCard;
@@ -92,9 +93,18 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         cp.topMargin = dp(6);
         root.addView(compass, cp);
 
+        // the check is a vector icon, not a text glyph: the UI font has no check mark
+        LinearLayout readingRow = Ui.row(c);
+        readingRow.setGravity(Gravity.CENTER);
+        readingCheck = Ui.icon(c, R.drawable.ic_check, 0xFF4CAF50, 18);
+        readingCheck.setVisibility(View.GONE);
+        LinearLayout.LayoutParams rcLp = new LinearLayout.LayoutParams(dp(22), dp(22));
+        rcLp.leftMargin = dp(6);
+        readingRow.addView(readingCheck, rcLp);
         reading = Ui.title(c, "", 17, Palette.text);
         reading.setGravity(Gravity.CENTER);
-        root.addView(reading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        readingRow.addView(reading);
+        root.addView(readingRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         distance = Ui.t(c, "", 12, Palette.textMuted, Fonts.ui(c));
         distance.setGravity(Gravity.CENTER);
         root.addView(distance);
@@ -228,6 +238,19 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         reading.setText(Qibla.alignmentText(qiblaBearing, heading, reliable));
         double d = Math.abs(Qibla.deltaToQibla(qiblaBearing, heading));
         boolean aligned = reliable && d <= Qibla.ALIGN_TOLERANCE;
+        if (readingCheck != null) {
+            if (aligned && readingCheck.getVisibility() != View.VISIBLE) {
+                readingCheck.setVisibility(View.VISIBLE);
+                readingCheck.setAlpha(0f);
+                readingCheck.setScaleX(0.6f);
+                readingCheck.setScaleY(0.6f);
+                readingCheck.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(220).start();
+            } else if (!aligned && readingCheck.getVisibility() == View.VISIBLE) {
+                readingCheck.animate().alpha(0f).setDuration(150).withEndAction(new Runnable() {
+                    @Override public void run() { readingCheck.setVisibility(View.GONE); }
+                }).start();
+            }
+        }
         // the check mark belongs to the sensor, the green ring belongs to the direction
         compass.setAligned(aligned);
     }

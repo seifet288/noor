@@ -105,12 +105,12 @@ public class AdhkarDetailScreen extends Screen {
         row.addView(badge);
         row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
 
-        final TextView action = Ui.t(c, done ? "تم ✓" : "عدد " + Ui.arabicNum(counts[position]) + " / " + Ui.arabicNum(item.repeat),
+        final TextView action = Ui.t(c, done ? "تم" : "عدد " + Ui.arabicNum(counts[position]) + " / " + Ui.arabicNum(item.repeat),
                 12, done ? Palette.goldDeep : Palette.textMuted, Fonts.ui(c));
         action.setPadding(dp(10), dp(4), dp(10), dp(4));
         row.addView(action);
 
-        TextView tap = Ui.title(c, done ? "✓ تم" : "عدّ", 12, done ? Palette.goldDeep : 0xFFFFFFFF);
+        TextView tap = Ui.title(c, done ? "تم" : "عدّ", 12, done ? Palette.goldDeep : 0xFFFFFFFF);
         tap.setBackground(Ui.rippleDrawable(c,
                 done ? Ui.bgStroke(Palette.goldSoft, 12, Palette.gold, 1, c) : Ui.bg(Palette.primary, 12, c),
                 Ui.alpha(Palette.gold, 0.2f)));

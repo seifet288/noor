@@ -148,7 +148,7 @@ public final class Qibla {
         double d = deltaToQibla(bearing, heading);
         double abs = Math.abs(d);
         if (abs <= ALIGN_TOLERANCE) {
-            return reliable ? "أنت على القبلة ✓" : "قريب من الاتجاه — بس القراءة مش ثابتة";
+            return reliable ? "أنت على القبلة" : "قريب من الاتجاه — بس القراءة مش ثابتة";
         }
         if (abs >= 168) return "انت عكس القبلة — لف ١٨٠°";
         int deg = (int) Math.round(abs);

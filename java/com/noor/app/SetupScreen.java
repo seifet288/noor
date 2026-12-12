@@ -171,7 +171,7 @@ public class SetupScreen extends Screen {
 
         boolean all = notif && exact && battery;
         if (all) prefs.setSetupDone(true);
-        TextView done = Ui.title(c, all ? "تمام، التنبيهات جاهزة ✓" : "تمام، كمّل الباقي لما تقدر", 14,
+        TextView done = Ui.title(c, all ? "تمام، التنبيهات جاهزة" : "تمام، كمّل الباقي لما تقدر", 14,
                 all ? 0xFFFFFFFF : Palette.text);
         done.setGravity(Gravity.CENTER);
         done.setBackground(Ui.ripple(c, all ? Palette.primary : Palette.surfaceAlt, 16, Ui.alpha(0xFFFFFFFF, 0.2f)));
