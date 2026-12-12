@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
         Intent intent = getIntent();
         int startTab = intent != null ? intent.getIntExtra("tab", 0) : 0;
         setTab(startTab, false);
+        openFromIntent(intent);
         TouchSound.init(this);
         Notifications.ensureChannels(this);
         Notifications.scheduleAll(this);
@@ -100,6 +101,17 @@ public class MainActivity extends Activity {
         if (intent != null) {
             int t = intent.getIntExtra("tab", 0);
             setTab(t, false);
+            openFromIntent(intent);
+        }
+    }
+
+    /** The adhan notification opens the prayer times screen. */
+    private void openFromIntent(Intent intent) {
+        if (intent == null) return;
+        String screen = intent.getStringExtra("screen");
+        if ("prayer_times".equals(screen)) {
+            push(new PrayerTimesScreen(this));
+            intent.removeExtra("screen");
         }
     }
 

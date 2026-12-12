@@ -148,6 +148,16 @@ public class Notifications {
         return PendingIntent.getActivity(c, 9001, i, flags);
     }
 
+    /** Opens the app on the prayer times screen (used by the adhan notification). */
+    private static PendingIntent prayerTimesIntent(Context c) {
+        Intent i = new Intent(c, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        i.putExtra("screen", "prayer_times");
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getActivity(c, 9002, i, flags);
+    }
+
     public static void showPrayer(Context c, String name, String time) {
         ensureChannels(c);
         Prefs p = prefsOf(c);
@@ -157,9 +167,9 @@ public class Notifications {
                 : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_noor)
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setContentTitle("حان الآن وقت صلاة " + name)
-                .setContentText(name + " — " + time)
-                .setContentIntent(contentIntent(c))
+                .setContentTitle("موعد أذان " + name)
+                .setContentText(prayerLine(c, time))
+                .setContentIntent(prayerTimesIntent(c))
                 .setAutoCancel(true)
                 .setWhen(System.currentTimeMillis())
                 .setShowWhen(true);
@@ -172,6 +182,14 @@ public class Notifications {
         nm.notify(name.hashCode(), b.build());
     }
 
+    /** "٥:١٢ ص · الجيزة" - the time when we know it, the city always. */
+    private static String prayerLine(Context c, String time) {
+        Prefs p = prefsOf(c);
+        String city = p.cityName();
+        if (time == null || time.length() == 0) return city;
+        return time + " · " + city;
+    }
+
     /** Notification shown while the adhan plays (silent channel: the sound comes from the service). */
     public static Notification buildAdhanNotification(Context c, String name, String time) {
         ensureChannels(c);
@@ -181,9 +199,9 @@ public class Notifications {
                 : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_stat_noor)
                 .setCategory(Notification.CATEGORY_ALARM)
-                .setContentTitle("حان الآن وقت صلاة " + name)
-                .setContentText(name + " — " + time)
-                .setContentIntent(contentIntent(c))
+                .setContentTitle("موعد أذان " + name)
+                .setContentText(prayerLine(c, time))
+                .setContentIntent(prayerTimesIntent(c))
                 .setOngoing(true)
                 .setShowWhen(false);
         Intent stop = new Intent(c, AdhanService.class);
