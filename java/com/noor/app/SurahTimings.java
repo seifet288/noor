@@ -31,6 +31,21 @@ public final class SurahTimings {
     // The streaming URL is not guessed here: the Quran.com response carries the exact
     // audio_url for the reciter and surah, and that is what the player opens.
 
+    /** Builds a table from boundaries we computed ourselves (no network, no cache entry). */
+    public static SurahTimings of(int surah, int chapterId, int[][] pairs) {
+        SurahTimings t = new SurahTimings();
+        t.surah = surah;
+        t.chapterId = chapterId;
+        t.url = "";
+        t.from = new int[pairs.length];
+        t.to = new int[pairs.length];
+        for (int i = 0; i < pairs.length; i++) {
+            t.from[i] = pairs[i][0];
+            t.to[i] = pairs[i][1];
+        }
+        return t;
+    }
+
     public int count() { return from.length; }
 
     public int startOf(int ayah) {

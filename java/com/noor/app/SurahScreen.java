@@ -683,6 +683,11 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         App.I.audio.setRepeatMode(prefs.repeatMode());
         audioBar.setVisibility(View.VISIBLE);
         audioLabel.setText("سورة " + App.I.quran.surah(surah).name);
+        // Some reciters have no published verse timings; say so once instead of letting the
+        // highlight sit still and look broken.
+        if (!App.I.audio.canHighlight(surah)) {
+            Ui.toast(c, "تظليل الآيات مش متاح للقارئ ده في السورة دي، والصوت شغال عادي");
+        }
         App.I.audio.play(surah, ayah);
     }
 

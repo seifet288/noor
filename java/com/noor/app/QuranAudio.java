@@ -32,6 +32,9 @@ public class QuranAudio {
     private int repeatMode = 0;
     /** True while playing one ayah file at a time, for reciters with no chapter recording. */
     private boolean perAyah;
+    /** The bundled table of boundaries we computed ourselves, read once. */
+    private static String assetText;
+    private static boolean assetLoaded;
     private boolean playing;
     /** True while the timing table (and the stream address) is being fetched. */
     private boolean preparing;
@@ -119,6 +122,14 @@ public class QuranAudio {
         stopInternal(false);
         preparing = true;
         if (listener != null) listener.onPlayingChanged(true);
+        if (Reciters.audioOnly(reciterIdx)) {
+            // One whole-surah file with no published timings: use the boundaries we computed
+            // from the audio when this surah has them, otherwise play without a highlight.
+            perAyah = false;
+            timings = timingsFromAsset(surah);
+            startStream(Reciters.mp3QuranUrl(reciterIdx, surah), timings == null ? 0 : ayah);
+            return;
+        }
         if (!Reciters.hasTimings(reciterIdx)) {
             // No chapter recording for this reciter: stream it ayah by ayah, which needs no
             // timing table and still highlights exactly.
@@ -146,6 +157,26 @@ public class QuranAudio {
         h.postDelayed(new Runnable() {
             @Override public void run() { if (preparing) fallback(); }
         }, 12000L);
+    }
+
+    /** Our own boundaries for a reciter with no published timings, or null when none passed. */
+    private SurahTimings timingsFromAsset(int surah) {
+        try {
+            if (!assetLoaded) { assetLoaded = true; assetText = TimingsAsset.read(App.I); }
+            int[][] pairs = AudioTimings.parse(assetText, surah);
+            if (pairs == null || pairs.length == 0) return null;
+            SurahTimings t = SurahTimings.of(surah, Reciters.get(reciterIdx).chapterId, pairs);
+            return t;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** True when the current reciter can highlight ayat for this surah. */
+    public boolean canHighlight(int surah) {
+        if (Reciters.hasTimings(reciterIdx)) return true;
+        if (Reciters.audioOnly(reciterIdx)) return timingsFromAsset(surah) != null;
+        return true;
     }
 
     /** Last resort: the single ayah from the old per-ayah source. */
