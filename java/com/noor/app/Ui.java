@@ -304,6 +304,15 @@ public final class Ui {
         v.animate().scaleX(1f).scaleY(1f).setStartDelay(120).setDuration(160).start();
     }
 
+    /** The versionCode actually installed on the device. */
+    public static int versionCode(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     /** The version actually installed on the device, so no screen can show a stale number. */
     public static String versionName(Context c) {
         try {

@@ -29,6 +29,11 @@ public final class UpdateLogic {
         return now - notifiedAt >= NOTIFY_WINDOW_MS;
     }
 
+    /** Whether the home screen shows the "update available" card. */
+    public static boolean bannerVisible(int publishedCode, int installedCode) {
+        return isNewer(publishedCode, installedCode);
+    }
+
     /** Download progress in whole percent, or -1 when the server did not send a length. */
     public static int percent(long done, long total) {
         if (total <= 0L) return -1;

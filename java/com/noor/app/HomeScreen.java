@@ -43,6 +43,11 @@ public class HomeScreen extends Screen {
     private int ayahS = 1, ayahN = 1;
     private String ayahKey = "";
     private String ayahDayShown = "";
+    /** The slot the update card lives in; filled or emptied whenever the check result changes. */
+    private LinearLayout updateSlot;
+    private final Runnable updateListener = new Runnable() {
+        @Override public void run() { refreshUpdateSlot(); }
+    };
 
     public HomeScreen(MainActivity a) {
         super(a);
@@ -89,6 +94,9 @@ public class HomeScreen extends Screen {
         content.addView(buildNextPrayerCard());
         content.addView(Ui.space(c, 14));
         content.addView(buildPrayerStrip());
+        updateSlot = Ui.col(c);
+        content.addView(updateSlot);
+        refreshUpdateSlot();
         content.addView(Ui.space(c, 22));
         content.addView(sectionTitle("أقسام سريعة"));
         content.addView(Ui.space(c, 12));
@@ -101,10 +109,6 @@ public class HomeScreen extends Screen {
         content.addView(buildSalawatCard());
         content.addView(Ui.space(c, 16));
         content.addView(buildAdhkarCard());
-        if (prefs.updateCode() > 0) {
-            content.addView(Ui.space(c, 16));
-            content.addView(buildUpdateCard());
-        }
         content.addView(Ui.space(c, 22));
         content.addView(buildFooter());
 
@@ -699,15 +703,39 @@ public class HomeScreen extends Screen {
         return card;
     }
 
+    /** Draws or removes the update card from the state the checker last saved. */
+    private void refreshUpdateSlot() {
+        if (updateSlot == null) return;
+        updateSlot.removeAllViews();
+        if (!UpdateLogic.bannerVisible(prefs.updateCode(), Ui.versionCode(c))) return;
+        updateSlot.addView(Ui.space(c, 16));
+        View card = buildUpdateCard();
+        card.setAlpha(0f);
+        card.setTranslationY(dp(10));
+        updateSlot.addView(card);
+        card.animate().alpha(1f).translationY(0f).setDuration(240).start();
+    }
+
     private View buildUpdateCard() {
         LinearLayout card = Ui.row(c);
         card.setBackground(Ui.rippleDrawable(c, Ui.bgStroke(Palette.surface, 18, Palette.goldSoft, 1, c), Ui.alpha(Palette.gold, 0.12f)));
-        card.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.setPadding(dp(14), dp(14), dp(14), dp(14));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout badge = Ui.col(c);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(Ui.bg(Palette.gold, 99, c));
+        android.widget.ImageView arrow = Ui.icon(c, R.drawable.ic_chevron_left, Palette.onPrimary, 16);
+        arrow.setRotation(90);
+        badge.addView(arrow, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(34), dp(34));
+        blp.leftMargin = dp(2);
+        card.addView(badge, blp);
         LinearLayout texts = Ui.col(c);
-        texts.addView(Ui.title(c, "تحديث متاح", 14, Palette.goldDeep));
-        texts.addView(Ui.t(c, "الإصدار " + prefs.updateName() + " جاهز للتنزيل", 11.5f, Palette.textMuted, Fonts.ui(c)));
+        texts.setPadding(dp(12), 0, 0, 0);
+        texts.addView(Ui.title(c, "تحديث متاح · الإصدار " + prefs.updateName(), 13.5f, Palette.goldDeep));
+        texts.addView(Ui.t(c, "دوس هنا — التنزيل والتثبيت جوّه التطبيق", 11, Palette.textMuted, Fonts.ui(c)));
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 16));
+        card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.goldDeep, 18));
         Ui.tapTarget(card);
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { act.push(new UpdateScreen(act)); }
@@ -793,6 +821,9 @@ public class HomeScreen extends Screen {
 
     @Override public void onShow() {
         if (!running) startTicker();
+        if (App.I != null) App.I.addUpdateListener(updateListener);
+        refreshUpdateSlot();
+        if (App.I != null) App.I.checkForUpdateOnOpen();
         refreshAyahCard();
         // The city (or the method) can change in the prayer-times screen; rebuild so the
         // name and the times on this screen are the ones the user just picked.
@@ -810,5 +841,6 @@ public class HomeScreen extends Screen {
     @Override public void onHide() {
         running = false;
         handler.removeCallbacksAndMessages(null);
+        if (App.I != null) App.I.removeUpdateListener(updateListener);
     }
 }

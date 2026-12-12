@@ -2,9 +2,14 @@ package com.noor.app;
 
 import android.app.Application;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+
 public class App extends Application {
 
     public static App I;
+
+    /** Screens that show the update state register here so a finished check repaints them. */
+    private final CopyOnWriteArrayList<Runnable> updateListeners = new CopyOnWriteArrayList<>();
 
     public Prefs prefs;
     public QuranRepo quran;
@@ -38,13 +43,44 @@ public class App extends Application {
     /** Runs a check now, ignoring the 24h window (used by the daily alarm). */
     public void checkForUpdateNow() {
         prefs.setUpdateCheckedAt(0L);
-        maybeCheckUpdate();
+        runUpdateCheck();
         RemoteDataSync.refresh(this);
+    }
+
+    /** Called whenever the app comes to the front, so the home card is never stale for long. */
+    public void checkForUpdateOnOpen() {
+        if (System.currentTimeMillis() - prefs.updateCheckedAt() < 3600L * 1000L) {
+            notifyUpdateListeners();
+            return;
+        }
+        runUpdateCheck();
+    }
+
+    public void addUpdateListener(Runnable r) {
+        if (r != null && !updateListeners.contains(r)) updateListeners.add(r);
+    }
+
+    public void removeUpdateListener(Runnable r) {
+        if (r != null) updateListeners.remove(r);
+    }
+
+    private void notifyUpdateListeners() {
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
+            @Override public void run() {
+                for (Runnable r : updateListeners) {
+                    try { r.run(); } catch (Throwable ignored) { }
+                }
+            }
+        });
     }
 
     private void maybeCheckUpdate() {
         long now = System.currentTimeMillis();
         if (now - prefs.updateCheckedAt() < 24L * 3600L * 1000L) return;
+        runUpdateCheck();
+    }
+
+    private void runUpdateCheck() {
         UpdateChecker.check(this, new UpdateChecker.Callback() {
             @Override public void onResult(UpdateChecker.Info info, boolean newer, String error) {
                 if (info == null) return;
@@ -55,6 +91,7 @@ public class App extends Application {
                     // already on the newest build: the banner and the reminder start over
                     prefs.setUpdateNotifiedCode(0);
                     prefs.setUpdateNotifiedAt(0L);
+                    notifyUpdateListeners();
                     return;
                 }
                 if (UpdateLogic.shouldNotify(info.versionCode, installedVersionCode(),
@@ -63,6 +100,7 @@ public class App extends Application {
                     prefs.setUpdateNotifiedCode(info.versionCode);
                     prefs.setUpdateNotifiedAt(t);
                 }
+                notifyUpdateListeners();
             }
         });
     }

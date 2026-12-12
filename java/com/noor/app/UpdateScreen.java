@@ -101,7 +101,7 @@ public class UpdateScreen extends Screen {
                     return;
                 }
                 if (!newer) {
-                    status.setText("إنت على آخر إصدار (" + i.versionName + ").");
+                    status.setText("إنت على آخر إصدار (" + Ui.versionName(c) + ").");
                     return;
                 }
                 status.setText("الإصدار الجديد " + i.versionName + " متاح الآن."
