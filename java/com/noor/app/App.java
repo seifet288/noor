@@ -28,6 +28,13 @@ public class App extends Application {
         audio = new QuranAudio();
         Notifications.ensureChannels(this);
         maybeCheckUpdate();
+        UpdateScheduler.schedule(this);
+    }
+
+    /** Runs a check now, ignoring the 24h window (used by the daily alarm). */
+    public void checkForUpdateNow() {
+        prefs.setUpdateCheckedAt(0L);
+        maybeCheckUpdate();
     }
 
     private void maybeCheckUpdate() {

@@ -89,6 +89,30 @@ public class Notifications {
      * A channel's sound cannot be changed after creation, so the channel id carries the
      * chosen sound; switching the sound creates a fresh channel with the new sound.
      */
+    /** One notification per published version; tapping it opens the update screen. */
+    public static void showUpdate(Context c, String versionName, int versionCode) {
+        try {
+            ensureChannels(c);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            Intent i = new Intent(c, MainActivity.class);
+            i.putExtra("screen", "update");
+            i.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent pi = PendingIntent.getActivity(c, 4301, i, flags);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(c, "noor_updates") : new Notification.Builder(c);
+            b.setSmallIcon(R.drawable.ic_crescent_logo)
+                    .setContentTitle("فيه تحديث جديد لنور")
+                    .setContentText("الإصدار " + versionName + " متاح — دوس للتنزيل")
+                    .setContentIntent(pi)
+                    .setAutoCancel(true)
+                    .setOnlyAlertOnce(true);
+            nm.notify(4301, b.build());
+        } catch (Throwable ignored) { }
+    }
+
     public static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -123,6 +147,9 @@ public class Notifications {
         salawat.setSound(salawatSound(c, p), notifAttrs());
         nm.createNotificationChannel(salawat);
 
+        NotificationChannel upd = new NotificationChannel("noor_updates", "تحديثات التطبيق", NotificationManager.IMPORTANCE_DEFAULT);
+        upd.setDescription("إشعار لما ينزل إصدار جديد من نور");
+        nm.createNotificationChannel(upd);
         NotificationChannel fasting = new NotificationChannel(CH_FASTING, "تذكير الصيام", NotificationManager.IMPORTANCE_DEFAULT);
         fasting.setDescription("إشعار بالليل لو بكره يوم صيام");
         fasting.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), notifAttrs());

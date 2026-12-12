@@ -1,7 +1,7 @@
 {
- "versionCode": 23,
- "versionName": "1.22",
+ "versionCode": 24,
+ "versionName": "1.23",
  "apk": "https://raw.githubusercontent.com/seifet288/noor/main/noor-final.apk",
  "size": 77721624,
- "notes": "صفحة الصيام: توضيح إن الست من شوال مش لازم ورا بعض، مع جدول السنة الهجرية كامل."
+ "notes": "إشعار «فيه تحديث جديد لنور» بيطلع مرة واحدة لكل إصدار، وفحص التحديثات بقى شغال كل ٢٤ ساعة في الخلفية كمان."
 }

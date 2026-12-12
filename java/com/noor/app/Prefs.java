@@ -196,6 +196,10 @@ public class Prefs {
     public long updateCheckedAt() { return sp.getLong("updateCheckedAt", 0L); }
     public void setUpdateCheckedAt(long v) { sp.edit().putLong("updateCheckedAt", v).apply(); }
 
+    /** The version we already showed an "update available" notification for. */
+    public int updateNotifiedCode() { return gi("updateNotifiedCode", 0); }
+    public void setUpdateNotifiedCode(int v) { si("updateNotifiedCode", v); }
+
     public int updateCode() { return gi("updateCode", 0); }
     public String updateName() { return gs("updateName", ""); }
     public void setUpdateInfo(int code, String name) {

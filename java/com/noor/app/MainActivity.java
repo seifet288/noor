@@ -124,6 +124,9 @@ public class MainActivity extends Activity {
         if ("prayer_times".equals(screen)) {
             push(new PrayerTimesScreen(this));
             intent.removeExtra("screen");
+        } else if ("update".equals(screen)) {
+            push(new UpdateScreen(this));
+            intent.removeExtra("screen");
         }
     }
 
