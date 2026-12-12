@@ -92,6 +92,8 @@ public class HomeScreen extends Screen {
         content.addView(Ui.space(c, 22));
         content.addView(sectionTitle("أقسام سريعة"));
         content.addView(Ui.space(c, 12));
+        content.addView(buildQiblaCard());
+        content.addView(Ui.space(c, 10));
         content.addView(buildShortcuts());
         content.addView(Ui.space(c, 22));
         content.addView(buildAyahCard());
@@ -459,6 +461,38 @@ public class HomeScreen extends Screen {
         Ui.tapTarget(card);
         card.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { action.run(); }
+        });
+        Ui.pressScale(card);
+        return card;
+    }
+
+    /** The qibla card: a small compass arrow, the bearing in degrees, and a tap to the page. */
+    private View buildQiblaCard() {
+        double bearing = Qibla.bearing(prefs.cityLat(), prefs.cityLon());
+        LinearLayout card = Ui.row(c);
+        card.setBackground(Ui.bgStroke(Palette.surface, 18, Palette.stroke, 1, c));
+        card.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+
+        QiblaMini mini = new QiblaMini(c);
+        mini.setBearing(bearing - 40);
+        mini.animateTo(bearing);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        mp.leftMargin = dp(4);
+        card.addView(mini, mp);
+
+        LinearLayout texts = Ui.col(c);
+        texts.setPadding(dp(14), 0, 0, 0);
+        texts.addView(Ui.title(c, "القبلة", 14, Palette.text));
+        texts.addView(Ui.t(c, Math.round(bearing) + "° · " + prefs.cityName(), 10.5f, Palette.textMuted, Fonts.ui(c)));
+        card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        android.widget.ImageView chev = Ui.icon(c, R.drawable.ic_chevron_left, Palette.gold, 18);
+        card.addView(chev, new LinearLayout.LayoutParams(dp(24), dp(24)));
+
+        Ui.tapTarget(card);
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { act.push(new QiblaScreen(act)); }
         });
         Ui.pressScale(card);
         return card;
