@@ -89,6 +89,7 @@ public class QuranAudio {
                         listener.onPlayingChanged(true);
                         listener.onAyahChanged(surah, ayah);
                     }
+                    syncNotification();
                 }
             });
             mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -140,14 +141,31 @@ public class QuranAudio {
             try { mp.pause(); } catch (Exception ignored) { }
             playing = false;
             if (listener != null) listener.onPlayingChanged(false);
+            syncNotification();
         }
     }
 
     public void resume() {
         if (mp != null) {
-            try { mp.start(); playing = true; if (listener != null) listener.onPlayingChanged(true); return; } catch (Exception ignored) { }
+            try { mp.start(); playing = true; if (listener != null) listener.onPlayingChanged(true); syncNotification(); return; } catch (Exception ignored) { }
         }
         start();
+    }
+
+    public void nextAyah() {
+        int count = App.I.quran.surah(surah).ayahCount;
+        if (ayah < count) { ayah++; start(); }
+    }
+
+    public void prevAyah() {
+        if (ayah > 1) { ayah--; start(); } else if (surah > 1) { surah--; ayah = 1; start(); }
+    }
+
+    private void syncNotification() {
+        try {
+            if (playing) QuranService.show(App.I);
+            else QuranService.hide(App.I);
+        } catch (Exception ignored) { }
     }
 
     public void toggle() {
@@ -165,6 +183,7 @@ public class QuranAudio {
             mp = null;
         }
         if (notify && listener != null) listener.onPlayingChanged(false);
+        if (notify) syncNotification();
     }
 
     public void release() {

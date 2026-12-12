@@ -34,6 +34,9 @@ public class AdhanService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        // The adhan takes priority over a running recitation.
+        try { if (App.I != null && App.I.audio != null && App.I.audio.isPlaying()) App.I.audio.pause(); } catch (Exception ignored) { }
+
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             stopSelf();
             return START_NOT_STICKY;
