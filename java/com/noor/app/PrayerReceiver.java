@@ -26,6 +26,11 @@ public class PrayerReceiver extends BroadcastReceiver {
             svc.putExtra("name", name);
             svc.putExtra("time", time);
             svc.putExtra("res", prefs.adhanMode() == 1 ? R.raw.adhan_short : R.raw.adhan_full);
+            int idx = -1;
+            for (int i = 0; i < PrayerCalculator.NAMES.length; i++) {
+                if (PrayerCalculator.NAMES[i].equals(name)) idx = i;
+            }
+            svc.putExtra("idx", idx);
             try {
                 if (android.os.Build.VERSION.SDK_INT >= 26) context.startForegroundService(svc);
                 else context.startService(svc);

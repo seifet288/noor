@@ -115,6 +115,10 @@ public class Prefs {
     public int tasbihTarget() { return gi("tasbihTarget", 33); }
     public void setTasbihTarget(int v) { si("tasbihTarget", v); }
 
+    /** Optional spoken lead-in file name for a prayer (index matches PrayerCalculator.KEYS). */
+    public String preAdhanName(int idx) { return gs("preAdhan_" + idx, ""); }
+    public void setPreAdhanName(int idx, String name) { ss("preAdhan_" + idx, name == null ? "" : name); }
+
     public boolean fastingNotif() { return gb("fastingNotif", true); }
     public void setFastingNotif(boolean v) { sb("fastingNotif", v); }
 
