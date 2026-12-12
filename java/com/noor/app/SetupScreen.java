@@ -23,6 +23,7 @@ public class SetupScreen extends Screen {
 
     private LinearLayout rows;
     private boolean checkFailed;
+    private TextView stamp;
 
     public SetupScreen(MainActivity a) {
         super(a);
@@ -68,8 +69,11 @@ public class SetupScreen extends Screen {
         boolean dnd = dndGranted();
         boolean blocked = !notif && notifBlocked();
 
-        TextView refreshRow = Ui.t(c, "الحالة بتتحدّث لوحدها. لو مش متغيّرة، دوس هنا للتحديث.",
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US);
+        TextView refreshRow = Ui.t(c, "اتفحص دلوقتي " + fmt.format(new java.util.Date())
+                + " · الحالة بتتحدّث لوحدها، أو دوس هنا.",
                 10.5f, Palette.gold, Fonts.uiBold(c));
+        stamp = refreshRow;
         refreshRow.setPadding(dp(2), 0, dp(2), dp(12));
         Ui.tapTarget(refreshRow);
         refreshRow.setOnClickListener(new View.OnClickListener() {
@@ -216,7 +220,12 @@ public class SetupScreen extends Screen {
             btn.setLayoutParams(bp);
             Ui.tapTarget(btn);
             btn.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { action.run(); }
+                @Override public void onClick(View v) {
+                    action.run();
+                    if (rows != null) rows.postDelayed(new Runnable() {
+                        @Override public void run() { refresh(); }
+                    }, 900);
+                }
             });
             card.addView(btn);
         }

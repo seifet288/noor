@@ -5,6 +5,8 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.content.Context;
 import android.content.Intent;
 import android.media.MediaMetadata;
@@ -77,7 +79,7 @@ public class QuranService extends Service {
         } else if (ACTION_PREV.equals(action)) {
             App.I.audio.prevAyah();
         }
-        if (!App.I.audio.isPlaying() && !ACTION_SHOW.equals(action)) {
+        if (!App.I.audio.isPlaying() && App.I.audio.surah() <= 0) {
             teardown();
             return START_NOT_STICKY;
         }
@@ -118,18 +120,23 @@ public class QuranService extends Service {
 
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
-        b.setSmallIcon(R.drawable.ic_stat_noor)
+        b.setSmallIcon(R.drawable.ic_crescent_logo)
                 .setContentTitle(surahName)
-                .setContentText(reciter + " · الآية " + ay + " من " + count)
+                .setContentText(reciter)
+                .setSubText("الآية " + ay + " من " + count)
                 .setContentIntent(openIntent())
                 .setDeleteIntent(action(ACTION_HIDE))
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOnlyAlertOnce(true)
                 .setOngoing(a.isPlaying())
-                .addAction(android.R.drawable.ic_media_previous, "السابقة", action(ACTION_PREV))
-                .addAction(a.isPlaying() ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                .setColor(0xFFC9A227)
+                .setColorized(false)
+                .setLargeIcon(art())
+                .setProgress(count, Math.max(0, ay - 1), false)
+                .addAction(R.drawable.ic_med_prev, "السابقة", action(ACTION_PREV))
+                .addAction(a.isPlaying() ? R.drawable.ic_med_pause : R.drawable.ic_med_play,
                         a.isPlaying() ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
-                .addAction(android.R.drawable.ic_media_next, "التالية", action(ACTION_NEXT))
+                .addAction(R.drawable.ic_med_next, "التالية", action(ACTION_NEXT))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
                         .setShowActionsInCompactView(0, 1, 2));
@@ -145,6 +152,20 @@ public class QuranService extends Service {
             startForeground(NOTIF_ID, n);
             foreground = true;
         }
+    }
+
+    private Bitmap artCache;
+
+    /** 256dp+ artwork for the media notification, decoded once. */
+    private Bitmap art() {
+        if (artCache == null) {
+            try {
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inScaled = false;
+                artCache = BitmapFactory.decodeResource(getResources(), R.drawable.notif_art, o);
+            } catch (Throwable ignored) { }
+        }
+        return artCache;
     }
 
     private void teardown() {

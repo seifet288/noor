@@ -101,6 +101,7 @@ public class QuranAudio {
                     } else {
                         playing = false;
                         if (listener != null) listener.onPlayingChanged(false);
+                        try { QuranService.hide(App.I); } catch (Exception ignored) { }
                     }
                 }
             });
@@ -162,8 +163,10 @@ public class QuranAudio {
     }
 
     private void syncNotification() {
+        // A paused recitation keeps its notification, like any music player: it only goes
+        // away when the user closes it or the surah ends.
         try {
-            if (playing) QuranService.show(App.I);
+            if (surah > 0 && ayah > 0) QuranService.show(App.I);
             else QuranService.hide(App.I);
         } catch (Exception ignored) { }
     }
@@ -183,7 +186,7 @@ public class QuranAudio {
             mp = null;
         }
         if (notify && listener != null) listener.onPlayingChanged(false);
-        if (notify) syncNotification();
+        if (notify) { try { QuranService.hide(App.I); } catch (Exception ignored) { } }
     }
 
     public void release() {

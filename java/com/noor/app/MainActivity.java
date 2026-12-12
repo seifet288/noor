@@ -93,9 +93,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshTopScreen() {
-        if (stack.isEmpty()) return;
-        Screen top = stack.get(stack.size() - 1);
-        if (top instanceof SetupScreen) ((SetupScreen) top).refresh();
+        refreshSetupScreens();
     }
 
     @Override
@@ -318,6 +316,15 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (!stack.isEmpty()) stack.get(stack.size() - 1).onShow();
+        // Refresh every setup screen in the stack, not only the top one: the place picker
+        // can sit above it, and the permissions screen must never show a stale state.
+        refreshSetupScreens();
+    }
+
+    private void refreshSetupScreens() {
+        for (Screen s : stack) {
+            if (s instanceof SetupScreen) ((SetupScreen) s).refresh();
+        }
     }
 
     @Override
