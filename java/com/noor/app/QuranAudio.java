@@ -294,6 +294,25 @@ public class QuranAudio {
     }
 
     /** The player moves surah by surah: next/previous start the neighbouring surah. */
+    /** Jumps to an absolute position inside the surah (from the seek bar). */
+    public void seekTo(int ms) {
+        if (mp == null) return;
+        int max = Math.max(0, duration());
+        int target = Math.max(0, Math.min(ms, max > 0 ? max : ms));
+        try { mp.seekTo(target); } catch (Throwable ignored) { }
+        if (timings != null && timings.count() > 0) {
+            int a = timings.ayahAt(target);
+            if (a > 0 && a != ayah) {
+                ayah = a;
+                if (listener != null) listener.onAyahChanged(surah, ayah);
+            }
+        }
+        syncNotification();
+    }
+
+    /** ±10 seconds without leaving the surah. */
+    public void skip(int deltaMs) { seekTo(position() + deltaMs); }
+
     public void nextSurah() {
         if (surah < 114) play(surah + 1, 1);
     }

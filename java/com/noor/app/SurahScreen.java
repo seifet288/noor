@@ -28,6 +28,10 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     private TextView audioLabel;
     private android.widget.ImageView playIcon;
     private TextView speedChip;
+    private android.widget.SeekBar seekBar;
+    private TextView seekElapsed, seekTotal;
+    private Runnable playerTick;
+    private boolean seeking;
     private int hiPos = -1;
     private int pendingHi = -1;
     private long lastUserScrollAt;
@@ -420,21 +424,23 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         list.smoothScrollToPositionFromTop(pos, offset, 320);
     }
 
+    /** The player: close, surah name, speed, ±10s and ayah steps, and a draggable seek bar. */
     private LinearLayout buildAudioBar() {
-        LinearLayout bar = Ui.row(c);
-        bar.setBackground(Ui.gradient3(Palette.primary, Palette.primaryDeep, Palette.primary, 0, c));
-        bar.setPadding(dp(16), dp(12), dp(16), dp(12));
-        bar.setVisibility(View.GONE);
+        LinearLayout card = Ui.col(c);
+        card.setBackground(Ui.gradient3(Palette.primary, Palette.primaryDeep, Palette.primary, 0, c));
+        card.setPadding(dp(14), dp(10), dp(14), dp(10));
+        card.setVisibility(View.GONE);
 
-        // Close: first in the row, so it sits at the far edge of the player and cannot be
-        // squeezed off screen by the text in the middle.
+        // top row: X at the far edge, then the name, then the speed
+        LinearLayout top = Ui.row(c);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
         android.widget.ImageView close = Ui.icon(c, R.drawable.ic_close, Palette.onPrimary, 18);
         close.setBackground(Ui.rippleDrawable(c, Ui.bg(Palette.gold, 22, c), Ui.alpha(0xFFFFFFFF, 0.3f)));
         close.setPadding(dp(11), dp(11), dp(11), dp(11));
         Ui.tapTarget(close);
         close.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                // The X clears the player completely: sound off, bar gone, highlight cleared.
                 App.I.audio.stop();
                 audioBar.setVisibility(View.GONE);
                 playingAyah = -1;
@@ -442,15 +448,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 if (adapter != null) adapter.notifyDataSetChanged();
             }
         });
-        bar.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
-
-        playIcon = Ui.icon(c, R.drawable.ic_pause, Palette.gold, 22);
-        playIcon.setPadding(dp(4), dp(4), dp(4), dp(4));
-        Ui.tapTarget(playIcon);
-        playIcon.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { App.I.audio.toggle(); }
-        });
-        bar.addView(playIcon);
+        top.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
 
         LinearLayout texts = Ui.col(c);
         texts.setPadding(dp(12), 0, 0, 0);
@@ -458,7 +456,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         TextView sub = Ui.t(c, QuranAudio.RECITERS[App.I.prefs.reciter()], 10, Ui.alpha(0xFFFFFFFF, 0.6f), Fonts.ui(c));
         texts.addView(audioLabel);
         texts.addView(sub);
-        bar.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        top.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         speedChip = Ui.t(c, QuranAudio.SPEED_LABELS[App.I.prefs.speedIdx()], 11.5f, 0xFFFBF7EC, Fonts.uiBold(c));
         speedChip.setBackground(Ui.bg(Ui.alpha(0xFFFFFFFF, 0.12f), 10, c));
@@ -473,16 +471,120 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 Ui.bounce(speedChip);
             }
         });
-        bar.addView(speedChip);
+        top.addView(speedChip);
+        card.addView(top);
 
-        return bar;
+        // controls: -10s, previous ayah, play/pause, next ayah, +10s
+        LinearLayout ctrl = Ui.row(c);
+        ctrl.setGravity(Gravity.CENTER);
+        ctrl.setPadding(0, dp(8), 0, dp(2));
+        ctrl.addView(ctrlButton("−١٠", R.drawable.ic_back, new Runnable() {
+            @Override public void run() { App.I.audio.skip(-10000); }
+        }));
+        ctrl.addView(ctrlButton("", R.drawable.ic_med_prev, new Runnable() {
+            @Override public void run() { App.I.audio.prevAyah(); }
+        }));
+        playIcon = Ui.icon(c, R.drawable.ic_pause, Palette.gold, 26);
+        playIcon.setPadding(dp(10), dp(10), dp(10), dp(10));
+        playIcon.setBackground(Ui.bg(Ui.alpha(Palette.gold, 0.16f), 24, c));
+        Ui.tapTarget(playIcon);
+        playIcon.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { App.I.audio.toggle(); }
+        });
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        plp.leftMargin = dp(10);
+        plp.rightMargin = dp(10);
+        ctrl.addView(playIcon, plp);
+        ctrl.addView(ctrlButton("", R.drawable.ic_med_next, new Runnable() {
+            @Override public void run() { App.I.audio.nextAyah(); }
+        }));
+        ctrl.addView(ctrlButton("+١٠", R.drawable.ic_med_next, new Runnable() {
+            @Override public void run() { App.I.audio.skip(10000); }
+        }));
+        card.addView(ctrl);
+
+        // seek row: elapsed, draggable bar, total
+        LinearLayout seekRow = Ui.row(c);
+        seekRow.setGravity(Gravity.CENTER_VERTICAL);
+        seekElapsed = Ui.t(c, "0:00", 10, Ui.alpha(0xFFFFFFFF, 0.75f), Fonts.ui(c));
+        seekRow.addView(seekElapsed);
+        seekBar = new android.widget.SeekBar(c);
+        seekBar.setMax(1000);
+        try {
+            seekBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Palette.gold));
+            seekBar.setThumbTintList(android.content.res.ColorStateList.valueOf(Palette.gold));
+        } catch (Throwable ignored) { }
+        seekBar.setPadding(dp(6), 0, dp(6), 0);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        seekRow.addView(seekBar, slp);
+        seekTotal = Ui.t(c, "0:00", 10, Ui.alpha(0xFFFFFFFF, 0.75f), Fonts.ui(c));
+        seekRow.addView(seekTotal);
+        card.addView(seekRow);
+
+        seekBar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                int total = App.I.audio.duration();
+                if (total <= 0) return;
+                seekElapsed.setText(QuranAudio.clock(total * progress / 1000));
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar sb) { seeking = true; }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar sb) {
+                int total = App.I.audio.duration();
+                seeking = false;
+                if (total > 0) App.I.audio.seekTo(total * sb.getProgress() / 1000);
+            }
+        });
+        startPlayerTicker();
+        return card;
+    }
+
+    /** Small square control for the player row. */
+    private View ctrlButton(String label, int icon, final Runnable action) {
+        LinearLayout box = Ui.col(c);
+        box.setGravity(Gravity.CENTER);
+        if (label.length() > 0) {
+            TextView t = Ui.t(c, label, 11, 0xFFFBF7EC, Fonts.uiBold(c));
+            box.addView(t);
+        } else {
+            android.widget.ImageView iv = Ui.icon(c, icon, 0xFFFBF7EC, 20);
+            box.addView(iv);
+        }
+        Ui.tapTarget(box);
+        box.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { Ui.bounce(v); action.run(); }
+        });
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        return box;
+    }
+
+    /** Keeps the seek bar and the two time labels on the playhead while the bar is visible. */
+    private void startPlayerTicker() {
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        playerTick = new Runnable() {
+            @Override public void run() {
+                try {
+                    if (audioBar != null && audioBar.getVisibility() == View.VISIBLE && seekBar != null) {
+                        int total = App.I.audio.duration();
+                        int pos = App.I.audio.position();
+                        if (total > 0) {
+                            if (!seeking) seekBar.setProgress((int) Math.min(1000, (long) pos * 1000 / total));
+                            seekTotal.setText(QuranAudio.clock(total));
+                        }
+                        seekElapsed.setText(QuranAudio.clock(pos));
+                    }
+                } catch (Throwable ignored) { }
+                h.postDelayed(this, 500);
+            }
+        };
+        h.post(playerTick);
     }
 
     private void startPlay(int ayah) {
         App.I.audio.setReciter(prefs.reciter());
         App.I.audio.setSpeedIdx(prefs.speedIdx());
         audioBar.setVisibility(View.VISIBLE);
-        audioLabel.setText("الآية " + ayah);
+        audioLabel.setText("سورة " + App.I.quran.surah(surah).name);
         App.I.audio.play(surah, ayah);
     }
 
@@ -543,7 +645,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         playingAyah = a;
         currentAyah = a;
         if (posLabel != null) posLabel.setText(posText());
-        if (audioLabel != null) audioLabel.setText("الآية " + a);
+        if (audioLabel != null) audioLabel.setText("سورة " + App.I.quran.surah(surah).name + " · الآية " + Ui.arabicNum(a));
         // Rebuild the visible rows so each one computes its highlight from playingAyah.
         if (adapter != null) {
             try { adapter.notifyDataSetChanged(); } catch (Throwable ignored) { }

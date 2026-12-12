@@ -125,6 +125,11 @@ public class Prefs {
         sp.edit().putStringSet("favs", f).apply();
     }
 
+    /** Keep playing the next surah when one ends. */
+    public boolean autoNextSurah() { return gb("autoNextSurah", true); }
+
+    public void setAutoNextSurah(boolean v) { sb("autoNextSurah", v); }
+
     public boolean prayerNotif() { return gb("prayerNotif", true); }
     public void setPrayerNotif(boolean v) { sb("prayerNotif", v); }
 

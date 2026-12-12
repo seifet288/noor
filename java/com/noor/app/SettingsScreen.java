@@ -110,6 +110,12 @@ public class SettingsScreen extends Screen {
                 }
             }));
         }
+        content.addView(switchRow("تشغيل السورة اللي بعدها تلقائيًا", prefs.autoNextSurah(), new SwitchListener() {
+            @Override public void onChanged(boolean value) {
+                prefs.setAutoNextSurah(value);
+                Ui.toast(c, value ? "هي كمّل للسورة اللي بعدها" : "هيوقف في آخر السورة");
+            }
+        }));
         content.addView(switchRow("تذكير الصلاة على النبي", prefs.salawatNotif(), new SwitchListener() {
             @Override public void onChanged(boolean value) {
                 prefs.setSalawatNotif(value);

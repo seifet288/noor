@@ -68,6 +68,7 @@ public class QuranService extends Service {
             @Override public void onSkipToNext() { App.I.audio.nextSurah(); refresh(); }
             @Override public void onSkipToPrevious() { App.I.audio.prevSurah(); refresh(); }
             @Override public void onStop() { App.I.audio.stop(); teardown(); }
+            @Override public void onSeekTo(long pos) { App.I.audio.seekTo((int) pos); refresh(); }
         });
         session.setActive(true);
     }
