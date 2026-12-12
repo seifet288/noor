@@ -69,6 +69,8 @@ public class QuranService extends Service {
             @Override public void onSkipToPrevious() { App.I.audio.prevSurah(); refresh(); }
             @Override public void onStop() { App.I.audio.stop(); teardown(); }
             @Override public void onSeekTo(long pos) { App.I.audio.seekTo((int) pos); refresh(); }
+            @Override public void onRewind() { App.I.audio.skip(-10000); refresh(); }
+            @Override public void onFastForward() { App.I.audio.skip(10000); refresh(); }
         });
         session.setActive(true);
     }
@@ -139,7 +141,8 @@ public class QuranService extends Service {
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                         | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
-                        | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
+                        | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP
+                        | PlaybackState.ACTION_SEEK_TO)
                 .setState(a.isPlaying() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                         posMs, a.isPlaying() ? 1f : 0f, android.os.SystemClock.elapsedRealtime())
                 .build());
@@ -187,16 +190,14 @@ public class QuranService extends Service {
                 .setColorized(true)
                 .setLargeIcon(art())
                 .setProgress(Math.max(1, barMax), Math.max(0, Math.min(barProgress, barMax)), false)
-                // Action order: close, previous, play/pause, next, favourite. The compact card
-                // shows close + play/pause + next (indices 0, 2, 3); previous and the favourite
-                // stay in the expanded card.
+                // Action order: close, previous surah, play/pause, next surah. The compact card
+                // shows close + play/pause + next (indices 0, 2, 3). The ±10s buttons live in
+                // the in-app player only, by Saif's call.
                 .addAction(R.drawable.ic_close_gold, "إغلاق", action(ACTION_STOP))
                 .addAction(R.drawable.ic_med_prev_gold, "السورة السابقة", action(ACTION_PREV))
                 .addAction(playing ? R.drawable.ic_med_pause_gold : R.drawable.ic_med_play_gold,
                         playing ? "إيقاف مؤقت" : "تشغيل", action(ACTION_TOGGLE))
                 .addAction(R.drawable.ic_med_next_gold, "السورة التالية", action(ACTION_NEXT))
-                .addAction(fav ? R.drawable.ic_heart_fill_gold : R.drawable.ic_heart_gold,
-                        fav ? "إزالة من المفضلة" : "إضافة إلى المفضلة", action(ACTION_FAV))
                 .setStyle(new Notification.MediaStyle()
                         .setMediaSession(session.getSessionToken())
                         .setShowActionsInCompactView(0, 2, 3));

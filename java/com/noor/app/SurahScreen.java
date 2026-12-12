@@ -27,7 +27,6 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     private LinearLayout audioBar;
     private TextView audioLabel;
     private android.widget.ImageView playIcon;
-    private TextView speedChip;
     private android.widget.SeekBar seekBar;
     private TextView seekElapsed, seekTotal;
     private Runnable playerTick;
@@ -453,14 +452,14 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         list.smoothScrollToPositionFromTop(pos, offset, 320);
     }
 
-    /** The player: close, surah name, speed, ±10s and ayah steps, and a draggable seek bar. */
+    /** The player: close, surah name, ±10s and ayah steps, and a draggable seek bar. */
     private LinearLayout buildAudioBar() {
         LinearLayout card = Ui.col(c);
         card.setBackground(Ui.gradient3(Palette.primary, Palette.primaryDeep, Palette.primary, 0, c));
         card.setPadding(dp(14), dp(10), dp(14), dp(10));
         card.setVisibility(View.GONE);
 
-        // top row: X at the far edge, then the name, then the speed
+        // top row: X at the far edge, then the surah name
         LinearLayout top = Ui.row(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -487,20 +486,6 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         texts.addView(sub);
         top.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        speedChip = Ui.t(c, QuranAudio.SPEED_LABELS[App.I.prefs.speedIdx()], 11.5f, 0xFFFBF7EC, Fonts.uiBold(c));
-        speedChip.setBackground(Ui.bg(Ui.alpha(0xFFFFFFFF, 0.12f), 10, c));
-        speedChip.setPadding(dp(10), dp(5), dp(10), dp(5));
-        Ui.tapTarget(speedChip);
-        speedChip.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                int idx = (App.I.prefs.speedIdx() + 1) % QuranAudio.SPEEDS.length;
-                App.I.prefs.setSpeedIdx(idx);
-                App.I.audio.setSpeedIdx(idx);
-                speedChip.setText(QuranAudio.SPEED_LABELS[idx]);
-                Ui.bounce(speedChip);
-            }
-        });
-        top.addView(speedChip);
         card.addView(top);
 
         // controls: -10s, previous ayah, play/pause, next ayah, +10s
@@ -611,7 +596,6 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
     private void startPlay(int ayah) {
         App.I.audio.setReciter(prefs.reciter());
-        App.I.audio.setSpeedIdx(prefs.speedIdx());
         audioBar.setVisibility(View.VISIBLE);
         audioLabel.setText("سورة " + App.I.quran.surah(surah).name);
         App.I.audio.play(surah, ayah);

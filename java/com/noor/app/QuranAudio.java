@@ -45,8 +45,6 @@ public class QuranAudio {
     /** Quran.com chapter-recitation id per reciter; 7 is Mishari al-Afasy, our default. */
     private static final int[] CHAPTER_IDS = {2, 6, 7, 9, 7, 7, 7, 7, 7, 7, 7, 7};
 
-    public static final float[] SPEEDS = {0.75f, 1f, 1.25f, 1.5f};
-    public static final String[] SPEED_LABELS = {"0.75×", "1×", "1.25×", "1.5×"};
 
     public interface Listener {
         void onAyahChanged(int surah, int ayah);
@@ -59,7 +57,6 @@ public class QuranAudio {
     private Listener listener;
     private int surah = 1, ayah = 1;
     private int reciterIdx = 2;
-    private int speedIdx = 1;
     private boolean playing;
     /** True while the timing table (and the stream address) is being fetched. */
     private boolean preparing;
@@ -87,13 +84,6 @@ public class QuranAudio {
     public void setReciter(int idx) { reciterIdx = idx; }
 
     public int reciter() { return reciterIdx; }
-
-    public int speedIdx() { return speedIdx; }
-
-    public void setSpeedIdx(int idx) {
-        speedIdx = Math.max(0, Math.min(SPEEDS.length - 1, idx));
-        applySpeed();
-    }
 
     public int surah() { return surah; }
 
@@ -195,7 +185,6 @@ public class QuranAudio {
             mp.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 @Override public void onPrepared(MediaPlayer player) {
                     preparing = false;
-                    applySpeed();
                     if (timings != null && startAyah > 1) {
                         try { player.seekTo(timings.startOf(startAyah)); } catch (Throwable ignored) { }
                     }
@@ -244,15 +233,6 @@ public class QuranAudio {
                 listener.onAudioError("تعذّر تشغيل التلاوة. تأكد من اتصال الإنترنت وحاول مرة أخرى.");
             }
         }
-    }
-
-    private void applySpeed() {
-        if (mp == null) return;
-        try {
-            android.media.PlaybackParams p = mp.getPlaybackParams();
-            p.setSpeed(SPEEDS[speedIdx]);
-            mp.setPlaybackParams(p);
-        } catch (Exception ignored) { }
     }
 
     public void pause() {
