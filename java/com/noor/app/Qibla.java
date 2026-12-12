@@ -101,6 +101,61 @@ public final class Qibla {
         return "الدقة مقبولة — لو الشكل مش مظبوط اعمل معايرة";
     }
 
+    /** How far the phone is turned away from the qibla. */
+    public static final int ALIGNED = 0;
+    public static final int CLOSE = 1;
+    public static final int OFF = 2;
+
+    /** Within this many degrees the phone counts as facing the qibla. */
+    public static final double ALIGN_TOLERANCE = 3.0;
+    /** Within this many degrees it is close, and the text says how much is left. */
+    public static final double CLOSE_TOLERANCE = 10.0;
+
+    /** Signed turn from where the phone faces to the qibla: positive means turn right. */
+    public static double deltaToQibla(double bearing, double heading) {
+        return shortestDelta(heading, bearing);
+    }
+
+    public static int alignmentState(double bearing, double heading) {
+        double d = Math.abs(deltaToQibla(bearing, heading));
+        if (d <= ALIGN_TOLERANCE) return ALIGNED;
+        if (d <= CLOSE_TOLERANCE) return CLOSE;
+        return OFF;
+    }
+
+    /** Arabic-Indic digits, so the wording matches the rest of the app. */
+    static String ar(int n) {
+        String digits = "٠١٢٣٤٥٦٧٨٩";
+        String s = Integer.toString(Math.abs(n));
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) b.append(digits.charAt(s.charAt(i) - '0'));
+        return b.toString();
+    }
+
+    /**
+     * What to tell the user about the direction they are facing. Never says "you are on the qibla"
+     * unless the difference really is inside the tolerance.
+     */
+    public static String alignmentText(double bearing, double heading) {
+        return alignmentText(bearing, heading, true);
+    }
+
+    /**
+     * Same, but when the reading itself cannot be trusted the app never claims the user is on the
+     * qibla, even if the angle happens to look right.
+     */
+    public static String alignmentText(double bearing, double heading, boolean reliable) {
+        double d = deltaToQibla(bearing, heading);
+        double abs = Math.abs(d);
+        if (abs <= ALIGN_TOLERANCE) {
+            return reliable ? "أنت على القبلة ✓" : "قريب من الاتجاه — بس القراءة مش ثابتة";
+        }
+        if (abs >= 168) return "انت عكس القبلة — لف ١٨٠°";
+        int deg = (int) Math.round(abs);
+        if (deg <= CLOSE_TOLERANCE) return "قريب — فاضل " + ar(deg) + "° " + (d > 0 ? "يمين" : "شمال");
+        return "لف " + ar(deg) + "° " + (d > 0 ? "يمين" : "شمال");
+    }
+
     /**
      * The state of the compass indicator.
      *
@@ -117,7 +172,7 @@ public final class Qibla {
 
     public static String stateLabel(int state) {
         switch (state) {
-            case OK: return "الدقة عالية — البوصلة مظبوطة";
+            case OK: return "الحسّاس مظبوط";
             case WEAK: return "الدقة ضعيفة — قرّب الموبايل من مستوى أفقي";
             case UNAVAILABLE: return "الحسّاس مش متاح — استخدم التدوير اليدوي";
             default: return "جاري المعايرة — حرّك الموبايل على شكل ٨";

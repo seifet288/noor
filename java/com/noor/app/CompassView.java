@@ -30,6 +30,7 @@ public class CompassView extends View {
     private double bearing = 136;
     private int state = Qibla.CALIBRATING;
     private boolean dim;
+    private boolean aligned;
 
     public CompassView(Context c) {
         super(c);
@@ -65,6 +66,12 @@ public class CompassView extends View {
         invalidate();
     }
 
+    /** A green ring when the phone is actually facing the qibla, not just when the sensor is happy. */
+    public void setAligned(boolean a) {
+        aligned = a;
+        invalidate();
+    }
+
     public void setState(int s) {
         state = s;
         invalidate();
@@ -78,6 +85,13 @@ public class CompassView extends View {
         // dial
         cv.drawCircle(cx, cy, r, fill(Palette.surface));
         cv.drawCircle(cx, cy, r, ring);
+        if (aligned) {
+            Paint ok = new Paint(Paint.ANTI_ALIAS_FLAG);
+            ok.setStyle(Paint.Style.STROKE);
+            ok.setStrokeWidth(Ui.dpf(getContext(), 3));
+            ok.setColor(0xFF4CAF50);
+            cv.drawCircle(cx, cy, r - Ui.dpf(getContext(), 3), ok);
+        }
 
         // ticks every 15 degrees, the cardinal ones longer and gold
         for (int deg = 0; deg < 360; deg += 15) {

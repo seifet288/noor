@@ -187,7 +187,7 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         root.addView(foot);
 
         reading.setText("القبلة " + Math.round(qiblaBearing) + "° من الشمال");
-        distance.setText("المسافة للكعبة " + Math.round(distanceKm) + " كم");
+        distance.setText("القبلة " + Math.round(qiblaBearing) + "° · المسافة للكعبة " + Math.round(distanceKm) + " كم");
         startSensors();
         root.setAlpha(0f);
         root.setTranslationY(dp(18));
@@ -217,6 +217,21 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         if (!ok) noSensor();
     }
 
+    /** The big line: how far the phone is from the qibla, in degrees and in a direction. */
+    private void showAlignment() {
+        if (reading == null) return;
+        if (!hasHeading) {
+            reading.setText("لف الموبايل لحد ما السهم يطابق الكعبة");
+            return;
+        }
+        boolean reliable = trusted && !manualMode;
+        reading.setText(Qibla.alignmentText(qiblaBearing, heading, reliable));
+        double d = Math.abs(Qibla.deltaToQibla(qiblaBearing, heading));
+        boolean aligned = reliable && d <= Qibla.ALIGN_TOLERANCE;
+        // the check mark belongs to the sensor, the green ring belongs to the direction
+        compass.setAligned(aligned);
+    }
+
     /** Manual mode: the user turns the dial themselves, so the sensor is out of the picture. */
     private void setManual(int degrees) {
         manualMode = true;
@@ -226,8 +241,8 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         compass.setDim(false);
         compass.setHeading(heading);
         if (manual != null && manual.getProgress() != degrees) manual.setProgress(degrees);
-        reading.setText("القبلة " + Math.round(qiblaBearing) + "° — انت على " + degrees + "°");
         updateState(Qibla.WEAK, false);
+        showAlignment();
     }
 
     /** Types a bearing instead of dragging the slider. */
@@ -311,13 +326,12 @@ public class QiblaScreen extends Screen implements SensorEventListener {
         trusted = Qibla.trustworthy(sensorAccuracy, jitter);
         compass.setDim(!trusted);
         if (trusted && stable >= 1f) {
-            reading.setText("القبلة " + Math.round(qiblaBearing) + "° — انت على " + Math.round(heading) + "°");
             updateState(Qibla.OK, true);
         } else {
             // do not present a confident angle when the reading cannot support one
-            reading.setText("القبلة " + Math.round(qiblaBearing) + "° — القراءة مش ثابتة");
             updateState(Qibla.WEAK, true);
         }
+        showAlignment();
     }
 
     @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {
