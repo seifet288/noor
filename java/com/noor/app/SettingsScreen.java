@@ -66,8 +66,7 @@ public class SettingsScreen extends Screen {
                                 prefs.setReciter(which);
                                 App.I.audio.setReciter(which);
                                 d.dismiss();
-                                act.pop();
-                                act.push(new SettingsScreen(act));
+                                act.replace(new SettingsScreen(act));
                             }
                         }).show();
             }
@@ -83,8 +82,7 @@ public class SettingsScreen extends Screen {
                                 prefs.setMethod(which);
                                 d.dismiss();
                                 Notifications.scheduleAll(c);
-                                act.pop();
-                                act.push(new SettingsScreen(act));
+                                act.replace(new SettingsScreen(act));
                             }
                         }).show();
             }
@@ -128,8 +126,7 @@ public class SettingsScreen extends Screen {
                                 prefs.setAdhanMode(which);
                                 d.dismiss();
                                 Notifications.ensureChannels(c);
-                                act.pop();
-                                act.push(new SettingsScreen(act));
+                                act.replace(new SettingsScreen(act));
                             }
                         }).show();
             }
@@ -143,8 +140,7 @@ public class SettingsScreen extends Screen {
                                     prefs.setAdhanReciter(which);
                                     d.dismiss();
                                     Notifications.ensureChannels(c);
-                                    act.pop();
-                                    act.push(new SettingsScreen(act));
+                                    act.replace(new SettingsScreen(act));
                                 }
                             }).show();
                 }
@@ -165,8 +161,7 @@ public class SettingsScreen extends Screen {
                                 prefs.setSalawatEvery(hours[which]);
                                 d.dismiss();
                                 Notifications.scheduleSalawat(c);
-                                act.pop();
-                                act.push(new SettingsScreen(act));
+                                act.replace(new SettingsScreen(act));
                             }
                         }).show();
             }
@@ -196,8 +191,7 @@ public class SettingsScreen extends Screen {
                             @Override public void onClick(android.content.DialogInterface d, int which) {
                                 String v = input.getText().toString().trim();
                                 if (v.length() > 0) prefs.setSalawatText(v);
-                                act.pop();
-                                act.push(new SettingsScreen(act));
+                                act.replace(new SettingsScreen(act));
                             }
                         })
                         .setNegativeButton("إلغاء", null)

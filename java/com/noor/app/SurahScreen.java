@@ -28,6 +28,9 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     private TextView audioLabel;
     private android.widget.ImageView playIcon;
     private TextView speedChip;
+    private int hiPos = -1;
+    private int pendingHi = -1;
+    private long lastUserScrollAt;
 
     public SurahScreen(MainActivity a, int surah, int ayah) {
         super(a);
@@ -133,6 +136,14 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 if (idx >= 0) showActions(idx + 1);
             }
         });
+        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            @Override public void onScrollStateChanged(android.widget.AbsListView v, int state) {
+                if (state == android.widget.AbsListView.OnScrollListener.SCROLL_STATE_TOUCH_SCROLL) {
+                    lastUserScrollAt = System.currentTimeMillis();
+                }
+            }
+            @Override public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {}
+        });
 
         audioBar = buildAudioBar();
         root.addView(audioBar);
@@ -144,7 +155,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         prev.setPadding(dp(10), dp(8), dp(10), dp(8));
         prev.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (surah > 1) { act.pop(); act.push(new SurahScreen(act, surah - 1, 1)); }
+                if (surah > 1) { act.replace(new SurahScreen(act, surah - 1, 1)); }
             }
         });
         navBar.addView(prev, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -153,7 +164,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         next.setPadding(dp(10), dp(8), dp(10), dp(8));
         next.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (surah < 114) { act.pop(); act.push(new SurahScreen(act, surah + 1, 1)); }
+                if (surah < 114) { act.replace(new SurahScreen(act, surah + 1, 1)); }
             }
         });
         navBar.addView(next, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -164,9 +175,14 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
             playingAyah = App.I.audio.ayah();
             audioBar.setVisibility(View.VISIBLE);
             audioLabel.setText("الآية " + playingAyah);
+            hiPos = playingAyah - 1;
         }
         if (startAyah > 1) list.post(new Runnable() {
-            @Override public void run() { list.setSelection(startAyah - 1 + list.getHeaderViewsCount()); }
+            @Override public void run() {
+                int pos = startAyah - 1 + list.getHeaderViewsCount();
+                int offset = Math.max(0, (list.getHeight() - dp(120)) / 2);
+                list.setSelectionFromTop(pos, offset);
+            }
         });
         prefs.setLastRead(surah, Math.max(1, startAyah));
         return root;
@@ -185,12 +201,68 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         t.setTypeface(Fonts.quran(c));
         t.setLineSpacing(Ui.dpf(c, 13), 1.02f);
         t.setPadding(dp(12), dp(12), dp(12), dp(12));
-        if (num == playingAyah) {
-            t.setBackground(Ui.bg(Palette.goldSoft, 14, c));
-        } else {
-            t.setBackgroundColor(0x00000000);
+
+        // The highlight is its own layer behind the text so it can fade in and out
+        // instead of snapping from ayah to ayah.
+        android.widget.FrameLayout row = new android.widget.FrameLayout(c);
+        View hi = new View(c);
+        hi.setBackground(Ui.bg(Palette.goldSoft, 14, c));
+        row.addView(hi, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        row.addView(t, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        boolean on = num == playingAyah;
+        hi.setAlpha(on ? 1f : 0f);
+        if (on && pendingHi == position) {
+            // The highlight moved onto a row that was still off screen: fade it in now
+            // that the row exists.
+            pendingHi = -1;
+            hi.setAlpha(0f);
+            hi.animate().alpha(1f).setDuration(280).start();
         }
-        return t;
+        return row;
+    }
+
+    private View hiViewAt(int pos) {
+        if (list == null || pos < 0) return null;
+        int idx = pos + list.getHeaderViewsCount() - list.getFirstVisiblePosition();
+        if (idx < 0 || idx >= list.getChildCount()) return null;
+        View row = list.getChildAt(idx);
+        if (!(row instanceof ViewGroup)) return null;
+        ViewGroup g = (ViewGroup) row;
+        return g.getChildCount() > 0 ? g.getChildAt(0) : null;
+    }
+
+    private void fadeHighlight(View v, float from, float to) {
+        if (v == null) return;
+        v.animate().cancel();
+        v.setAlpha(from);
+        v.animate().alpha(to).setDuration(280).start();
+    }
+
+    /** Moves the highlight with a fade; the old one fades out over the same 280ms. */
+    private void moveHighlight(int ayah) {
+        int pos = ayah - 1;
+        if (pos == hiPos) return;
+        int old = hiPos;
+        hiPos = pos;
+        if (old >= 0) fadeHighlight(hiViewAt(old), 1f, 0f);
+        View nh = hiViewAt(pos);
+        if (nh != null) fadeHighlight(nh, 0f, 1f);
+        else pendingHi = pos;
+    }
+
+    /** Smooth, centred scroll; skipped while the user is scrolling themselves. */
+    private void centerOn(int ayah) {
+        if (list == null || list.getHeight() == 0) return;
+        if (System.currentTimeMillis() - lastUserScrollAt < 2500) return;
+        int pos = ayah - 1 + list.getHeaderViewsCount();
+        int rowH = dp(120);
+        View f = list.getChildAt(0);
+        if (f != null && f.getHeight() > 0) rowH = f.getHeight();
+        int offset = Math.max(0, (list.getHeight() - rowH) / 2);
+        list.smoothScrollToPositionFromTop(pos, offset, 320);
     }
 
     private LinearLayout buildAudioBar() {
@@ -298,12 +370,10 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     @Override public void onAyahChanged(final int s, final int a) {
         playingAyah = a;
         if (audioLabel != null) audioLabel.setText("الآية " + a);
-        if (adapter != null) adapter.notifyDataSetChanged();
-        if (list != null) {
-            list.post(new Runnable() {
-                @Override public void run() { list.setSelection(a - 1 + list.getHeaderViewsCount()); }
-            });
-        }
+        moveHighlight(a);
+        if (list != null) list.post(new Runnable() {
+            @Override public void run() { centerOn(a); }
+        });
         prefs.setLastRead(s, a);
     }
 

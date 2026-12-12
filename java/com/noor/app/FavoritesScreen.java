@@ -87,8 +87,7 @@ public class FavoritesScreen extends Screen {
                         .setPositiveButton("إزالة", new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int w) {
                                 prefs.toggleFav(keys.get(position));
-                                act.pop();
-                                act.push(new FavoritesScreen(act));
+                                act.replace(new FavoritesScreen(act));
                             }
                         }).setNegativeButton("إلغاء", null).show();
                 return true;

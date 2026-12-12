@@ -139,6 +139,10 @@ public class Prefs {
     public String adhkarProgress(String cat) { return gs("adh_" + cat, ""); }
     public void setAdhkarProgress(String cat, String v) { ss("adh_" + cat, v); }
 
+    /** Whether we already put the notification permission dialog in front of the user. */
+    public boolean notifAsked() { return gb("notifAsked", false); }
+    public void setNotifAsked(boolean v) { sb("notifAsked", v); }
+
     public boolean setupDone() { return gb("setupDone", false); }
     public void setSetupDone(boolean v) { sb("setupDone", v); }
 

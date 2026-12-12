@@ -94,14 +94,31 @@ public class MainActivity extends Activity {
             boolean granted = grantResults.length > 0 && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
             LocationHelper.onPermissionResult(granted);
         }
+        // The permission dialog does not pause and resume the activity, so the setup screen
+        // has to be told to re-read the state or it keeps showing the old one.
+        refreshTopScreen();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // Some phones do not call onResume when you come back from a system settings page.
+        if (hasFocus) refreshTopScreen();
+    }
+
+    private void refreshTopScreen() {
+        if (stack.isEmpty()) return;
+        Screen top = stack.get(stack.size() - 1);
+        if (top instanceof SetupScreen) ((SetupScreen) top).refresh();
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent != null) {
-            int t = intent.getIntExtra("tab", 0);
-            setTab(t, false);
+            // Only a tab deep link resets the stack; an adhan tap must not throw away
+            // the screen the user was on.
+            if (intent.hasExtra("tab")) setTab(intent.getIntExtra("tab", 0), false);
             openFromIntent(intent);
         }
     }
@@ -112,6 +129,7 @@ public class MainActivity extends Activity {
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != android.content.pm.PackageManager.PERMISSION_GRANTED;
         if (App.I.prefs.setupDone() && !notifMissing) return;
+        if (!stack.isEmpty() && stack.get(stack.size() - 1) instanceof SetupScreen) return;
         push(new SetupScreen(this));
     }
 
@@ -188,14 +206,34 @@ public class MainActivity extends Activity {
         updateNav();
     }
 
+    private long lastPushAt;
+
     public void push(Screen s) {
+        // A fast double tap used to push the same screen twice, so the first back
+        // press looked like it did nothing.
+        long now = System.currentTimeMillis();
+        if (now - lastPushAt < 300) return;
+        lastPushAt = now;
         if (!stack.isEmpty()) stack.get(stack.size() - 1).onHide();
         stack.add(s);
         show(s, true);
         updateNav();
     }
 
+    /** Swap the top screen for another one in place: no stack growth, one animation. */
+    public void replace(Screen s) {
+        if (stack.size() > 1) popInternal();
+        lastPushAt = 0;
+        push(s);
+    }
+
     public void pop() {
+        if (stack.size() > 1) { popInternal(); return; }
+        if (currentTab != 0) { setTab(0, true); return; }
+        finish();
+    }
+
+    private void popInternal() {
         if (stack.size() <= 1) return;
         Screen old = stack.remove(stack.size() - 1);
         old.onHide();
@@ -207,11 +245,14 @@ public class MainActivity extends Activity {
         View v = now.view();
         // show() detaches the covered screen when a new one is pushed, so re-attach it here.
         // Without this the host is left empty and the app shows a blank screen after back.
+        v.animate().cancel();
         if (v.getParent() != host) {
             if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
             host.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             v.setAlpha(0f);
             v.setTranslationX(Ui.dpf(this, 34));
+        } else {
+            v.setAlpha(1f);
         }
         v.animate().alpha(1f).translationX(0f).setDuration(220).start();
         now.onShow();
@@ -233,6 +274,12 @@ public class MainActivity extends Activity {
                 final View gone = child;
                 gone.animate().alpha(0f).setDuration(160).withEndAction(new Runnable() {
                     @Override public void run() {
+                        // If the user pressed back while this fade-out was still running the
+                        // view is on top again: never remove it, or the host is left blank.
+                        if (!stack.isEmpty() && stack.get(stack.size() - 1).view() == gone) {
+                            gone.setAlpha(1f);
+                            return;
+                        }
                         if (gone.getParent() instanceof ViewGroup) ((ViewGroup) gone.getParent()).removeView(gone);
                     }
                 }).start();

@@ -16,11 +16,13 @@ import android.widget.TextView;
 
 /**
  * First-run permission pass: shows exactly which permission is missing and a button that opens
- * the right system screen. Everything it asks for is needed for the prayer notifications to work.
+ * the right system screen. Every state is re-read from the system, so it updates the moment the
+ * user comes back from a settings screen or answers the permission dialog.
  */
 public class SetupScreen extends Screen {
 
     private LinearLayout rows;
+    private boolean checkFailed;
 
     public SetupScreen(MainActivity a) {
         super(a);
@@ -51,29 +53,56 @@ public class SetupScreen extends Screen {
         return sv;
     }
 
+    /** Re-reads every permission from the system and rebuilds the list. */
+    public void refresh() {
+        if (rows != null) fill();
+    }
+
     private void fill() {
         rows.removeAllViews();
+        checkFailed = false;
 
         boolean notif = notificationsGranted();
         boolean exact = exactAlarmsOk();
         boolean battery = batteryExempt();
         boolean dnd = dndGranted();
+        boolean blocked = !notif && notifBlocked();
 
-        rows.addView(permCard("إشعارات التطبيق", notif,
-                "من غيرها مش هيوصلك أي إشعار (أندرويد ١٣ وأحدث).",
-                new Runnable() {
-                    @Override public void run() {
-                        if (Build.VERSION.SDK_INT >= 33) {
-                            act.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4301);
-                        } else {
-                            openAppDetails();
+        TextView refreshRow = Ui.t(c, "الحالة بتتحدّث لوحدها. لو مش متغيّرة، دوس هنا للتحديث.",
+                10.5f, Palette.gold, Fonts.uiBold(c));
+        refreshRow.setPadding(dp(2), 0, dp(2), dp(12));
+        refreshRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                fill();
+                Ui.toast(c, "تم تحديث الحالة");
+            }
+        });
+        rows.addView(refreshRow);
+
+        if (blocked) {
+            rows.addView(permCard("إشعارات التطبيق", false, "ممنوع من النظام",
+                    "الإذن اتمنع خلاص من النظام، فلازم يتفعّل من إعدادات التطبيق: الإشعارات ← السماح.",
+                    "افتح إعدادات التطبيق", new Runnable() {
+                        @Override public void run() { openAppDetails(); }
+                    }));
+        } else {
+            rows.addView(permCard("إشعارات التطبيق", notif, notif ? "مفعّل" : "مش مفعّل",
+                    "من غيرها مش هيوصلك أي إشعار (أندرويد ١٣ وأحدث).",
+                    "افتح الإعداد", new Runnable() {
+                        @Override public void run() {
+                            if (Build.VERSION.SDK_INT >= 33) {
+                                prefs.setNotifAsked(true);
+                                act.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4301);
+                            } else {
+                                openAppDetails();
+                            }
                         }
-                    }
-                }));
+                    }));
+        }
 
-        rows.addView(permCard("منبهات دقيقة", exact,
+        rows.addView(permCard("منبهات دقيقة", exact, exact ? "مفعّل" : "مش مفعّل",
                 "عشان الأذان ييجي في وقته بالظبط مش متأخر.",
-                new Runnable() {
+                "افتح الإعداد", new Runnable() {
                     @Override public void run() {
                         try {
                             if (Build.VERSION.SDK_INT >= 31) {
@@ -86,9 +115,9 @@ public class SetupScreen extends Screen {
                     }
                 }));
 
-        rows.addView(permCard("تشغيل في الخلفية بدون قيود", battery,
+        rows.addView(permCard("تشغيل في الخلفية بدون قيود", battery, battery ? "مفعّل" : "مش مفعّل",
                 "عشان النظام مايقفلش التطبيق ويوقف الأذان.",
-                new Runnable() {
+                "افتح الإعداد", new Runnable() {
                     @Override public void run() {
                         try {
                             act.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
@@ -97,9 +126,9 @@ public class SetupScreen extends Screen {
                     }
                 }));
 
-        rows.addView(permCard("الأذان في وضع عدم الإزعاج", dnd,
+        rows.addView(permCard("الأذان في وضع عدم الإزعاج", dnd, dnd ? "مفعّل" : "مش مفعّل",
                 "بدون الإذن ده الأذان بيتكتم لو الفون في DND.",
-                new Runnable() {
+                "افتح الإعداد", new Runnable() {
                     @Override public void run() {
                         try {
                             act.startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
@@ -107,12 +136,35 @@ public class SetupScreen extends Screen {
                     }
                 }));
 
+        if (checkFailed) {
+            LinearLayout warn = Ui.col(c);
+            warn.setBackground(Ui.bgStroke(Palette.surface, 14, Palette.stroke, 1, c));
+            warn.setPadding(dp(14), dp(12), dp(14), dp(12));
+            LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            wp.bottomMargin = dp(10);
+            warn.setLayoutParams(wp);
+            warn.addView(Ui.t(c, "تعذّر التحقق من بعض الإذونات. جرّب تاني.", 11.5f, 0xFFD9756B, Fonts.uiBold(c)));
+            TextView retry = Ui.title(c, "إعادة المحاولة", 12, 0xFFFFFFFF);
+            retry.setGravity(Gravity.CENTER);
+            retry.setBackground(Ui.ripple(c, Palette.primary, 12, Ui.alpha(0xFFFFFFFF, 0.2f)));
+            retry.setPadding(0, dp(10), 0, dp(10));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rp.topMargin = dp(10);
+            retry.setLayoutParams(rp);
+            retry.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { fill(); }
+            });
+            warn.addView(retry);
+            rows.addView(warn);
+        }
+
         TextView more = Ui.t(c, "فيه خطوات زيادة لشاومي وأوبو وفيفو (Autostart وقفل التطبيق) — موجودة في الإعدادات ← تشغيل الإشعارات على شاومي/أوبو/فيفو.",
                 10.5f, Palette.textFaint, Fonts.ui(c));
         more.setPadding(dp(2), dp(10), dp(2), 0);
         rows.addView(more);
 
         boolean all = notif && exact && battery;
+        if (all) prefs.setSetupDone(true);
         TextView done = Ui.title(c, all ? "تمام، التنبيهات جاهزة ✓" : "تمام، كمّل الباقي لما تقدر", 14,
                 all ? 0xFFFFFFFF : Palette.text);
         done.setGravity(Gravity.CENTER);
@@ -130,7 +182,7 @@ public class SetupScreen extends Screen {
         rows.addView(done);
     }
 
-    private View permCard(String title, boolean ok, String why, final Runnable action) {
+    private View permCard(String title, boolean ok, String stateText, String why, String buttonText, final Runnable action) {
         LinearLayout card = Ui.col(c);
         card.setBackground(Ui.bgStroke(Palette.surface, 18, Palette.stroke, 1, c));
         card.setPadding(dp(14), dp(13), dp(14), dp(12));
@@ -140,7 +192,7 @@ public class SetupScreen extends Screen {
 
         LinearLayout top = Ui.row(c);
         top.addView(Ui.title(c, title, 13.5f, Palette.text), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView state = Ui.t(c, ok ? "مفعّل" : "مش مفعّل", 11.5f, ok ? Palette.goldDeep : 0xFFD9756B, Fonts.uiBold(c));
+        TextView state = Ui.t(c, stateText, 11.5f, ok ? Palette.goldDeep : 0xFFD9756B, Fonts.uiBold(c));
         state.setBackground(Ui.bg(Palette.goldSoft, 10, c));
         state.setPadding(dp(10), dp(4), dp(10), dp(4));
         top.addView(state);
@@ -151,7 +203,7 @@ public class SetupScreen extends Screen {
         card.addView(s);
 
         if (!ok) {
-            TextView btn = Ui.title(c, "افتح الإعداد", 12, 0xFFFFFFFF);
+            TextView btn = Ui.title(c, buttonText, 12, 0xFFFFFFFF);
             btn.setGravity(Gravity.CENTER);
             btn.setBackground(Ui.ripple(c, Palette.primary, 12, Ui.alpha(0xFFFFFFFF, 0.2f)));
             btn.setPadding(0, dp(11), 0, dp(11));
@@ -175,25 +227,45 @@ public class SetupScreen extends Screen {
 
     private boolean notificationsGranted() {
         if (Build.VERSION.SDK_INT < 33) return true;
-        return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        try {
+            return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable t) {
+            checkFailed = true;
+            return false;
+        }
+    }
+
+    /** True once the user has said no for good: the system will not show the dialog again. */
+    private boolean notifBlocked() {
+        if (Build.VERSION.SDK_INT < 33) return false;
+        try {
+            if (!prefs.notifAsked()) return false;
+            return !act.shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS");
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private boolean exactAlarmsOk() {
         try {
             if (Build.VERSION.SDK_INT < 31) return true;
             android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-            return am != null && am.canScheduleExactAlarms();
+            if (am == null) { checkFailed = true; return false; }
+            return am.canScheduleExactAlarms();
         } catch (Throwable t) {
-            return true;
+            checkFailed = true;
+            return false;
         }
     }
 
     private boolean batteryExempt() {
         try {
             PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
-            return pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+            if (pm == null) { checkFailed = true; return false; }
+            return pm.isIgnoringBatteryOptimizations(c.getPackageName());
         } catch (Throwable t) {
+            checkFailed = true;
             return false;
         }
     }
@@ -201,13 +273,15 @@ public class SetupScreen extends Screen {
     private boolean dndGranted() {
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            return nm != null && nm.isNotificationPolicyAccessGranted();
+            if (nm == null) { checkFailed = true; return false; }
+            return nm.isNotificationPolicyAccessGranted();
         } catch (Throwable t) {
+            checkFailed = true;
             return false;
         }
     }
 
     @Override public void onShow() {
-        if (rows != null) fill();
+        refresh();
     }
 }

@@ -59,7 +59,14 @@ public class TasbihScreen extends Screen {
 
         LinearLayout header = Ui.col(c);
         header.setPadding(dp(18), dp(14), dp(18), dp(4));
-        header.addView(Ui.title(c, "السبحة", 22, Palette.text));
+        LinearLayout topBar = Ui.row(c);
+        android.widget.ImageView back = Ui.iconButton(c, R.drawable.ic_back, Palette.text);
+        back.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { act.pop(); }
+        });
+        topBar.addView(back);
+        topBar.addView(Ui.title(c, "السبحة", 22, Palette.text), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(topBar);
         header.addView(Ui.t(c, "سبّح وعُدّ — يُحفظ العدد تلقائيًا", 11.5f, Palette.textMuted, Fonts.ui(c)));
         root.addView(header);
 
