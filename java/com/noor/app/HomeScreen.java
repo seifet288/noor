@@ -139,10 +139,7 @@ public class HomeScreen extends Screen {
         latin.setLetterSpacing(0.18f);
         nameCol.addView(name);
         nameCol.addView(latin);
-        logoRow.addView(nameCol);
-
-        LinearLayout.LayoutParams spacer = new LinearLayout.LayoutParams(0, 1, 1f);
-        logoRow.addView(new View(c), spacer);
+        logoRow.addView(nameCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView hijriBadge = Ui.t(c, HijriDate.fromGregorian(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1,
                 cal.get(Calendar.DAY_OF_MONTH)).format(), 11.5f, 0xFFF0E4C4, Fonts.ui(c));
@@ -155,10 +152,10 @@ public class HomeScreen extends Screen {
         LinearLayout quick = Ui.row(c);
         quick.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams qLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
-        qLp.leftMargin = dp(14);
+        qLp.leftMargin = dp(16);
         quick.addView(soundToggle(), new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        tLp.leftMargin = dp(10);
+        tLp.leftMargin = dp(12);
         quick.addView(themeToggle(), tLp);
         logoRow.addView(quick, qLp);
 
@@ -184,10 +181,11 @@ public class HomeScreen extends Screen {
     private android.widget.ImageView soundToggle() {
         final android.widget.ImageView btn = Ui.icon(c,
                 prefs.touchSound() ? R.drawable.ic_volume : R.drawable.ic_volume_off,
-                prefs.touchSound() ? Palette.gold : Ui.alpha(0xFFFFFFFF, 0.55f), 20);
-        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 14, c),
-                Ui.alpha(0xFFC9A227, 0.28f)));
-        btn.setPadding(dp(13), dp(13), dp(13), dp(13));
+                prefs.touchSound() ? Palette.gold : Ui.alpha(0xFFFFFFFF, 0.55f), 24);
+        // A circle drawn once, with its ripple clipped to that same circle.
+        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 24, c),
+                Ui.alpha(0xFFC9A227, 0.22f)));
+        btn.setPadding(dp(12), dp(12), dp(12), dp(12));
         Ui.tapTarget(btn);
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -207,10 +205,11 @@ public class HomeScreen extends Screen {
         final boolean dark = prefs.isDarkMode(c);
         final android.widget.ImageView btn = Ui.icon(c,
                 dark ? R.drawable.ic_sun : R.drawable.ic_moon,
-                dark ? Palette.gold : Palette.goldDeep, 20);
-        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 14, c),
-                Ui.alpha(0xFFC9A227, 0.28f)));
-        btn.setPadding(dp(13), dp(13), dp(13), dp(13));
+                dark ? Palette.gold : Palette.goldDeep, 24);
+        // A circle drawn once, with its ripple clipped to that same circle.
+        btn.setBackground(Ui.rippleDrawable(c, Ui.bg(Ui.alpha(0xFFFFFFFF, 0.10f), 24, c),
+                Ui.alpha(0xFFC9A227, 0.22f)));
+        btn.setPadding(dp(12), dp(12), dp(12), dp(12));
         Ui.tapTarget(btn);
         btn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {

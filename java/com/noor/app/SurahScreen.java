@@ -34,6 +34,8 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
     /** The ayah the reading controls are on; follows playback when it plays. */
     private int currentAyah = 1;
     private TextView posLabel;
+    /** True until the opening position is applied, so the first layout cannot overwrite it. */
+    private boolean restoring;
 
     public SurahScreen(MainActivity a, int surah, int ayah) {
         super(a);
@@ -153,6 +155,7 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
                 if (ayah < 1) ayah = 1;
                 if (ayah > ayahs.length) ayah = ayahs.length;
                 // Playback owns the position while it plays this surah; scrolling owns it otherwise.
+                if (restoring) return;
                 if (App.I.audio.isPlaying() && App.I.audio.surah() == surah) return;
                 if (ayah != currentAyah) {
                     currentAyah = ayah;
@@ -201,14 +204,16 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
         // Where to open: an explicit target (search result, continue card, playback) wins;
         // otherwise the ayah this reader stopped at in this surah.
         currentAyah = openingAyah();
-        if (currentAyah > 1) {
-            list.post(new Runnable() {
-                @Override public void run() {
+        restoring = true;
+        list.post(new Runnable() {
+            @Override public void run() {
+                try {
                     centerNow(currentAyah);
                     if (posLabel != null) posLabel.setText(posText());
-                }
-            });
-        }
+                } catch (Throwable ignored) { }
+                restoring = false;
+            }
+        });
         prefs.setLastAyahOf(surah, currentAyah);
         prefs.setLastRead(surah, currentAyah);
         return root;
@@ -254,45 +259,47 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
     /** Next/previous: one ayah at a time, rolling into the neighbouring surah at the edges. */
     private void step(int delta) {
-        int target = currentAyah + delta;
+        int count = ayahs.length;
+        int from = Math.max(1, Math.min(currentAyah, count));
+        int target = from + delta;
         if (target < 1) {
-            if (surah > 1) act.replace(new SurahScreen(act, surah - 1, App.I.quran.surah(surah - 1).ayahCount), -1);
-            else Ui.toast(c, "دي أول سورة");
+            if (surah > 1) {
+                act.replace(new SurahScreen(act, surah - 1, App.I.quran.surah(surah - 1).ayahCount), -1);
+            } else {
+                Ui.toast(c, "دي أول سورة");
+            }
             return;
         }
-        if (target > ayahs.length) {
-            if (surah < 114) act.replace(new SurahScreen(act, surah + 1, 1), 1);
-            else Ui.toast(c, "دي آخر سورة");
+        if (target > count) {
+            if (surah < 114) {
+                act.replace(new SurahScreen(act, surah + 1, 1), 1);
+            } else {
+                Ui.toast(c, "دي آخر سورة");
+            }
             return;
         }
         slideTo(target, delta);
     }
 
     /**
-     * 280ms in two beats: the page leaves the way you moved, the new ayah arrives from the
-     * other side and settles in the middle. The playback highlight keeps its own fade, so the
-     * two never fight over the same property.
+     * Moves to the ayah, then slides the page in from the side the reader moved towards, in
+     * 260ms. The state is applied before the animation, so a cancelled animation can never
+     * leave the screen on the old ayah.
      */
-    private void slideTo(final int ayah, final int dir) {
+    private void slideTo(int ayah, int dir) {
+        currentAyah = Math.max(1, Math.min(ayah, ayahs.length));
+        if (posLabel != null) posLabel.setText(posText());
+        prefs.setLastRead(surah, currentAyah);
+        prefs.setLastAyahOf(surah, currentAyah);
+        if (App.I.audio.isPlaying()) App.I.audio.play(surah, currentAyah);
         if (list == null) return;
-        final int w = list.getWidth() > 0 ? list.getWidth() : dp(320);
+        centerNow(currentAyah);
+        float w = list.getWidth() > 0 ? list.getWidth() : dp(320);
         list.animate().cancel();
-        list.animate().translationX(-dir * w * 0.30f).alpha(0.12f).setDuration(130)
-                .withEndAction(new Runnable() {
-                    @Override public void run() {
-                        currentAyah = ayah;
-                        if (posLabel != null) posLabel.setText(posText());
-                        prefs.setLastRead(surah, ayah);
-                        prefs.setLastAyahOf(surah, ayah);
-                        if (App.I.audio.isPlaying()) App.I.audio.play(surah, ayah);
-                        centerNow(ayah);
-                        list.setTranslationX(dir * w * 0.30f);
-                        list.setAlpha(0.12f);
-                        list.animate().translationX(0f).alpha(1f).setDuration(150)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                                .start();
-                    }
-                }).start();
+        list.setTranslationX(dir * w * 0.28f);
+        list.setAlpha(0.2f);
+        list.animate().translationX(0f).alpha(1f).setDuration(260)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
     /** Puts the ayah in the middle of the screen at once, ignoring the "user is scrolling" guard. */
@@ -308,6 +315,14 @@ public class SurahScreen extends Screen implements QuranAudio.Listener {
 
     /** Explicit target first, then the remembered ayah of this surah, then the top. */
     private int openingAyah() {
+        try {
+            return openingAyahInner();
+        } catch (Throwable t) {
+            return 1;
+        }
+    }
+
+    private int openingAyahInner() {
         if (startAyah > 1) return Math.min(startAyah, ayahs.length);
         if (App.I.audio.isPlaying() && App.I.audio.surah() == surah) {
             return Math.max(1, Math.min(App.I.audio.ayah(), ayahs.length));

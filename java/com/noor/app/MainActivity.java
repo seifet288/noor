@@ -219,7 +219,13 @@ public class MainActivity extends Activity {
         if (!stack.isEmpty()) stack.get(stack.size() - 1).onHide();
         stack.add(s);
         pushDir = dir;
-        show(s, true);
+        try {
+            show(s, true);
+        } catch (Throwable t) {
+            // A screen that fails to build must never take the whole app down with it.
+            if (!stack.isEmpty() && stack.get(stack.size() - 1) == s) stack.remove(stack.size() - 1);
+            Ui.toast(this, "حصل خطأ في فتح الشاشة، جرّب تاني");
+        }
         pushDir = 0;
         updateNav();
     }

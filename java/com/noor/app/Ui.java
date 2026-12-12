@@ -184,13 +184,9 @@ public final class Ui {
             if (PRESS_ATTACHED.containsKey(v)) return;
             PRESS_ATTACHED.put(v, Boolean.TRUE);
         }
-        // A light gold ripple over whatever background the element already has.
-        try {
-            if (v.getForeground() == null && !(v.getBackground() instanceof android.graphics.drawable.RippleDrawable)) {
-                v.setForeground(new android.graphics.drawable.RippleDrawable(
-                        android.content.res.ColorStateList.valueOf(alpha(Palette.gold, 0.18f)), null, null));
-            }
-        } catch (Throwable ignored) { }
+        // No extra foreground layer: a mask-less ripple is not clipped to the view and showed
+        // up as a second circle behind the buttons. Elements keep their own background ripple.
+
         v.setOnTouchListener(new View.OnTouchListener() {
             private float dx, dy;
             private boolean dragged;
