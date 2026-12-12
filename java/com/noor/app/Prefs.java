@@ -38,6 +38,10 @@ public class Prefs {
     public int reciter() { return gi("reciter", 2); }
     public void setReciter(int r) { si("reciter", r); }
 
+    /** True once the user picked a place themselves (first run or settings). */
+    public boolean cityChosen() { return gb("cityChosen", false); }
+    public void setCityChosen(boolean v) { sb("cityChosen", v); }
+
     public String cityName() { return gs("cityName", "الجيزة"); }
     public float cityLat() { return sp.getFloat("cityLat", 30.0094f); }
     public float cityLon() { return sp.getFloat("cityLon", 31.2086f); }
@@ -138,6 +142,14 @@ public class Prefs {
 
     public String adhkarProgress(String cat) { return gs("adh_" + cat, ""); }
     public void setAdhkarProgress(String cat, String v) { ss("adh_" + cat, v); }
+
+    /** Ayah of the day, kept for the whole local day so it does not change mid-day. */
+    public String ayahDay() { return gs("ayahDay", ""); }
+    public int ayahSura() { return gi("ayahSura", 0); }
+    public int ayahNum() { return gi("ayahNum", 0); }
+    public void setAyahOfDay(int sura, int num, String day) {
+        sp.edit().putInt("ayahSura", sura).putInt("ayahNum", num).putString("ayahDay", day).apply();
+    }
 
     /** Whether we already put the notification permission dialog in front of the user. */
     public boolean notifAsked() { return gb("notifAsked", false); }

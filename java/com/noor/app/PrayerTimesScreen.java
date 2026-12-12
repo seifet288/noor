@@ -158,18 +158,6 @@ public class PrayerTimesScreen extends Screen {
     }
 
     private void chooseCity() {
-        final java.util.List<CitiesRepo.City> list = App.I.cities.cities;
-        String[] names = new String[list.size()];
-        for (int i = 0; i < list.size(); i++) names[i] = list.get(i).name + " — " + list.get(i).country;
-        Ui.dialog(c).setTitle("اختر المدينة")
-                .setItems(names, new android.content.DialogInterface.OnClickListener() {
-                    @Override public void onClick(android.content.DialogInterface d, int which) {
-                        CitiesRepo.City city = list.get(which);
-                        prefs.setCity(city.name, city.lat, city.lon, city.tz);
-                        Notifications.scheduleAll(c);
-                        act.pop();
-                        act.push(new PrayerTimesScreen(act));
-                    }
-                }).show();
+        act.push(new CityPickerScreen(act, null, true));
     }
 }

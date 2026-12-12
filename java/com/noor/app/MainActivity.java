@@ -26,9 +26,9 @@ public class MainActivity extends Activity {
     private ImageView[] navIcons;
     private View[] navDots;
 
-    private static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_quran, Flags.SHOW_REELS ? R.drawable.ic_reels : R.drawable.ic_stories, R.drawable.ic_adhkar, R.drawable.ic_more};
-    private static final String[] TAB_NAMES = {"الرئيسية", "القرآن", "قصص الأنبياء", "الأذكار", "المزيد"};
-    private static final int[] TAB_IDS = {0, 1, 2, 3, 4};
+    private static final int[] TAB_ICONS = {R.drawable.ic_home, R.drawable.ic_quran, Flags.SHOW_REELS ? R.drawable.ic_reels : R.drawable.ic_stories, R.drawable.ic_adhkar, R.drawable.ic_more, R.drawable.ic_fasting};
+    private static final String[] TAB_NAMES = {"الرئيسية", "القرآن", "قصص الأنبياء", "الأذكار", "المزيد", "الصيام"};
+    private static final int[] TAB_IDS = {0, 1, 2, 5, 3, 4};
 
     @Override
     protected void onCreate(Bundle b) {
@@ -60,6 +60,9 @@ public class MainActivity extends Activity {
         setTab(startTab, false);
         openFromIntent(intent);
         maybeShowSetup();
+        if (App.I.prefs.setupDone() && !App.I.prefs.cityChosen() && !App.I.prefs.useGps()) {
+            push(new CityPickerScreen(this, null, false));
+        }
         TouchSound.init(this);
         Notifications.ensureChannels(this);
         Notifications.scheduleAll(this);
@@ -163,11 +166,18 @@ public class MainActivity extends Activity {
             item.setClickable(true);
             item.setBackground(Ui.rippleDrawable(this, null, Ui.alpha(Palette.gold, 0.18f)));
 
-            ImageView ic = Ui.icon(this, TAB_ICONS[i], Palette.textMuted, 23);
+            ImageView ic = Ui.icon(this, TAB_ICONS[i], Palette.textMuted, TAB_NAMES.length >= 6 ? 21 : 23);
             item.addView(ic);
-            TextView label = Ui.t(this, TAB_NAMES[i], 10.5f, Palette.textMuted, Fonts.ui(this));
+            TextView label = Ui.t(this, TAB_NAMES[i], TAB_NAMES.length >= 6 ? 9.5f : 10.5f, Palette.textMuted, Fonts.ui(this));
             label.setPadding(0, Ui.dp(this, 3), 0, 0);
-            item.addView(label);
+            label.setSingleLine(true);
+            label.setGravity(Gravity.CENTER);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if (Build.VERSION.SDK_INT >= 26) {
+                // Six tabs on a narrow screen: shrink the label instead of cutting the name.
+                label.setAutoSizeTextTypeUniformWithConfiguration(7, 10, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            }
+            item.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             View dot = new View(this);
             LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(Ui.dp(this, 4), Ui.dp(this, 4));
@@ -198,6 +208,7 @@ public class MainActivity extends Activity {
             case 2: s = Flags.SHOW_REELS ? new ReelsScreen(this) : new StoriesScreen(this); break;
             case 3: s = new AdhkarScreen(this); break;
             case 4: s = new MoreScreen(this); break;
+            case 5: s = new FastingScreen(this); break;
             default: s = new HomeScreen(this);
         }
         stack.clear();

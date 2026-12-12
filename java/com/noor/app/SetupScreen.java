@@ -176,7 +176,8 @@ public class SetupScreen extends Screen {
         done.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 App.I.prefs.setSetupDone(true);
-                act.pop();
+                if (!App.I.prefs.cityChosen()) act.replace(new CityPickerScreen(act, null, false));
+                else act.pop();
             }
         });
         rows.addView(done);

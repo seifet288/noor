@@ -34,6 +34,11 @@ public class HomeScreen extends Screen {
     private boolean nextTomorrow = false;
     private String nextTimeStr = "";
     private boolean running;
+    private TextView ayahBody, ayahSrc;
+    private android.widget.ImageView ayahFav;
+    private int ayahS = 1, ayahN = 1;
+    private String ayahKey = "";
+    private String ayahDayShown = "";
 
     public HomeScreen(MainActivity a) {
         super(a);
@@ -434,21 +439,57 @@ public class HomeScreen extends Screen {
         return grid;
     }
 
+    private String todayKey() {
+        Calendar cal = nowCal();
+        return cal.get(Calendar.YEAR) + "-" + (cal.get(Calendar.MONTH) + 1) + "-" + cal.get(Calendar.DAY_OF_MONTH);
+    }
+
     private int[] ayahOfDay() {
+        String today = todayKey();
+        int storedS = prefs.ayahSura(), storedA = prefs.ayahNum();
+        // Same ayah for the whole local day, and it survives closing the app.
+        if (today.equals(prefs.ayahDay()) && storedS > 0 && storedA > 0) {
+            return new int[]{storedS, storedA};
+        }
         Calendar cal = nowCal();
         int doy = cal.get(Calendar.DAY_OF_YEAR);
         int total = 6236;
         int idx = (int) (((long) doy * 173 + cal.get(Calendar.YEAR) * 7) % total);
         int acc = 0;
+        int rs = 1, ra = 1;
         for (QuranRepo.Surah s : App.I.quran.surahs) {
-            if (idx < acc + s.ayahCount) return new int[]{s.n, idx - acc + 1};
+            if (idx < acc + s.ayahCount) { rs = s.n; ra = idx - acc + 1; break; }
             acc += s.ayahCount;
         }
-        return new int[]{1, 1};
+        prefs.setAyahOfDay(rs, ra, today);
+        return new int[]{rs, ra};
+    }
+
+    /** Picks up the new ayah when the local date rolls over while the app is open. */
+    private void refreshAyahCard() {
+        if (ayahBody == null) return;
+        String today = todayKey();
+        if (today.equals(ayahDayShown)) return;
+        int[] a = ayahOfDay();
+        String[] ayahs = App.I.quran.ayahs(a[0]);
+        String text = a[1] - 1 < ayahs.length ? ayahs[a[1] - 1] : "";
+        ayahS = a[0];
+        ayahN = a[1];
+        ayahKey = "ayah:" + a[0] + ":" + a[1];
+        ayahDayShown = today;
+        ayahBody.setText(text);
+        ayahSrc.setText("سورة " + App.I.quran.surah(a[0]).name + " — الآية " + a[1]);
+        boolean on = prefs.isFav(ayahKey);
+        ayahFav.setImageResource(on ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark);
+        ayahFav.setColorFilter(on ? Palette.gold : Palette.textFaint);
     }
 
     private View buildAyahCard() {
         int[] a = ayahOfDay();
+        ayahS = a[0];
+        ayahN = a[1];
+        ayahKey = "ayah:" + a[0] + ":" + a[1];
+        ayahDayShown = todayKey();
         String[] ayahs = App.I.quran.ayahs(a[0]);
         String text = a[1] - 1 < ayahs.length ? ayahs[a[1] - 1] : "";
         LinearLayout card = Ui.col(c);
@@ -462,14 +503,14 @@ public class HomeScreen extends Screen {
         label.setPadding(dp(6), 0, 0, 0);
         head.addView(label);
         head.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
-        final String key = "ayah:" + a[0] + ":" + a[1];
-        final android.widget.ImageView fav = Ui.icon(c, prefs.isFav(key) ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark,
-                prefs.isFav(key) ? Palette.gold : Palette.textFaint, 18);
+        final android.widget.ImageView fav = Ui.icon(c, prefs.isFav(ayahKey) ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark,
+                prefs.isFav(ayahKey) ? Palette.gold : Palette.textFaint, 18);
+        ayahFav = fav;
         fav.setPadding(dp(4), dp(4), dp(4), dp(4));
         fav.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                prefs.toggleFav(key);
-                boolean on = prefs.isFav(key);
+                prefs.toggleFav(ayahKey);
+                boolean on = prefs.isFav(ayahKey);
                 fav.setImageResource(on ? R.drawable.ic_bookmark_fill : R.drawable.ic_bookmark);
                 fav.setColorFilter(on ? Palette.gold : Palette.textFaint);
                 Ui.bounce(fav);
@@ -481,14 +522,15 @@ public class HomeScreen extends Screen {
 
         TextView body = Ui.quran(c, text, 19, Palette.text);
         body.setPadding(0, dp(12), 0, dp(10));
+        ayahBody = body;
         card.addView(body);
 
         TextView src = Ui.t(c, "سورة " + App.I.quran.surah(a[0]).name + " — الآية " + a[1], 11, Palette.textMuted, Fonts.ui(c));
+        ayahSrc = src;
         card.addView(src);
 
-        final int fs = a[0], fa = a[1];
         card.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { act.push(new SurahScreen(act, fs, fa)); }
+            @Override public void onClick(View v) { act.push(new SurahScreen(act, ayahS, ayahN)); }
         });
         return card;
     }
@@ -626,6 +668,7 @@ public class HomeScreen extends Screen {
 
     @Override public void onShow() {
         if (!running) startTicker();
+        refreshAyahCard();
     }
 
     @Override public void onHide() {

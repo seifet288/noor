@@ -10,7 +10,7 @@ import java.util.List;
 public class CitiesRepo {
 
     public static class City {
-        public String name, country, cc, tz;
+        public String name, country, cc, tz, gov;
         public double lat, lon;
     }
 
@@ -33,6 +33,7 @@ public class CitiesRepo {
                             if ("name".equals(f)) city.name = r.nextString();
                             else if ("country".equals(f)) city.country = r.nextString();
                             else if ("cc".equals(f)) city.cc = r.nextString();
+                            else if ("gov".equals(f)) city.gov = r.nextString();
                             else if ("tz".equals(f)) city.tz = r.nextString();
                             else if ("lat".equals(f)) city.lat = r.nextDouble();
                             else if ("lon".equals(f)) city.lon = r.nextDouble();

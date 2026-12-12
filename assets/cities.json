@@ -1,452 +1,524 @@
 {
-"cities": [
-{
-"name": "أسوان",
-"country": "مصر",
-"cc": "EG",
-"lat": 24.0908,
-"lon": 32.8994,
-"tz": "Africa/Cairo"
-},
-{
-"name": "أسيوط",
-"country": "مصر",
-"cc": "EG",
-"lat": 27.181,
-"lon": 31.1837,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الأقصر",
-"country": "مصر",
-"cc": "EG",
-"lat": 25.6989,
-"lon": 32.6421,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الإسكندرية",
-"country": "مصر",
-"cc": "EG",
-"lat": 31.2018,
-"lon": 29.9158,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الإسماعيلية",
-"country": "مصر",
-"cc": "EG",
-"lat": 30.6043,
-"lon": 32.2722,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الجيزة",
-"country": "مصر",
-"cc": "EG",
-"lat": 30.0094,
-"lon": 31.2086,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الخارجة",
-"country": "مصر",
-"cc": "EG",
-"lat": 25.451,
-"lon": 30.5465,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الزقازيق",
-"country": "مصر",
-"cc": "EG",
-"lat": 30.5877,
-"lon": 31.502,
-"tz": "Africa/Cairo"
-},
-{
-"name": "السويس",
-"country": "مصر",
-"cc": "EG",
-"lat": 29.9737,
-"lon": 32.5263,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الطور",
-"country": "مصر",
-"cc": "EG",
-"lat": 28.2417,
-"lon": 33.6222,
-"tz": "Africa/Cairo"
-},
-{
-"name": "العريش",
-"country": "مصر",
-"cc": "EG",
-"lat": 31.1316,
-"lon": 33.7984,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الغردقة",
-"country": "مصر",
-"cc": "EG",
-"lat": 27.2574,
-"lon": 33.8129,
-"tz": "Africa/Cairo"
-},
-{
-"name": "الفيوم",
-"country": "مصر",
-"cc": "EG",
-"lat": 29.31,
-"lon": 30.8418,
-"tz": "Africa/Cairo"
-},
-{
-"name": "القاهرة",
-"country": "مصر",
-"cc": "EG",
-"lat": 30.0626,
-"lon": 31.2497,
-"tz": "Africa/Cairo"
-},
-{
-"name": "المنيا",
-"country": "مصر",
-"cc": "EG",
-"lat": 28.0919,
-"lon": 30.7581,
-"tz": "Africa/Cairo"
-},
-{
-"name": "بنها",
-"country": "مصر",
-"cc": "EG",
-"lat": 30.4598,
-"lon": 31.1842,
-"tz": "Africa/Cairo"
-},
-{
-"name": "بني سويف",
-"country": "مصر",
-"cc": "EG",
-"lat": 29.0744,
-"lon": 31.0979,
-"tz": "Africa/Cairo"
-},
-{
-"name": "بورسعيد",
-"country": "مصر",
-"cc": "EG",
-"lat": 31.2653,
-"lon": 32.3019,
-"tz": "Africa/Cairo"
-},
-{
-"name": "دمنهور",
-"country": "مصر",
-"cc": "EG",
-"lat": 31.0341,
-"lon": 30.4682,
-"tz": "Africa/Cairo"
-},
-{
-"name": "دمياط",
-"country": "مصر",
-"cc": "EG",
-"lat": 31.4165,
-"lon": 31.8133,
-"tz": "Africa/Cairo"
-},
-{
-"name": "سوهاج",
-"country": "مصر",
-"cc": "EG",
-"lat": 26.557,
-"lon": 31.6948,
-"tz": "Africa/Cairo"
-},
-{
-"name": "شبين الكوم",
-"country": "مصر",
-"cc": "EG",
-"lat": 30.5526,
-"lon": 31.009,
-"tz": "Africa/Cairo"
-},
-{
-"name": "شرم الشيخ",
-"country": "مصر",
-"cc": "EG",
-"lat": 27.9158,
-"lon": 34.3299,
-"tz": "Africa/Cairo"
-},
-{
-"name": "طنطا",
-"country": "مصر",
-"cc": "EG",
-"lat": 30.7885,
-"lon": 31.0019,
-"tz": "Africa/Cairo"
-},
-{
-"name": "قنا",
-"country": "مصر",
-"cc": "EG",
-"lat": 26.1642,
-"lon": 32.7267,
-"tz": "Africa/Cairo"
-},
-{
-"name": "كفر الشيخ",
-"country": "مصر",
-"cc": "EG",
-"lat": 31.1117,
-"lon": 30.9399,
-"tz": "Africa/Cairo"
-},
-{
-"name": "مرسى مطروح",
-"country": "مصر",
-"cc": "EG",
-"lat": 31.3529,
-"lon": 27.2372,
-"tz": "Africa/Cairo"
-},
-{
-"name": "أبو ظبي",
-"country": "الإمارات العربية المتحدة",
-"cc": "AE",
-"lat": 24.4512,
-"lon": 54.397,
-"tz": "Asia/Dubai"
-},
-{
-"name": "إستانبول",
-"country": "تركيا",
-"cc": "TR",
-"lat": 41.0138,
-"lon": 28.9497,
-"tz": "Europe/Istanbul"
-},
-{
-"name": "الجزائر",
-"country": "الجزائر",
-"cc": "DZ",
-"lat": 36.7323,
-"lon": 3.0875,
-"tz": "Africa/Algiers"
-},
-{
-"name": "الخرطوم",
-"country": "السودان",
-"cc": "SD",
-"lat": 15.5518,
-"lon": 32.5324,
-"tz": "Africa/Khartoum"
-},
-{
-"name": "الدمام",
-"country": "المملكة العربية السعودية",
-"cc": "SA",
-"lat": 26.4344,
-"lon": 50.1033,
-"tz": "Asia/Riyadh"
-},
-{
-"name": "الدوحة",
-"country": "قطر",
-"cc": "QA",
-"lat": 25.2855,
-"lon": 51.531,
-"tz": "Asia/Qatar"
-},
-{
-"name": "الرباط",
-"country": "المغرب",
-"cc": "MA",
-"lat": 34.0132,
-"lon": -6.8326,
-"tz": "Africa/Casablanca"
-},
-{
-"name": "الرياض",
-"country": "المملكة العربية السعودية",
-"cc": "SA",
-"lat": 24.6877,
-"lon": 46.7219,
-"tz": "Asia/Riyadh"
-},
-{
-"name": "القدس",
-"country": "إسرائيل",
-"cc": "IL",
-"lat": 31.769,
-"lon": 35.2163,
-"tz": "Asia/Jerusalem"
-},
-{
-"name": "المنامة",
-"country": "البحرين",
-"cc": "BH",
-"lat": 26.2279,
-"lon": 50.5857,
-"tz": "Asia/Bahrain"
-},
-{
-"name": "باريس",
-"country": "فرنسا",
-"cc": "FR",
-"lat": 48.8534,
-"lon": 2.3488,
-"tz": "Europe/Paris"
-},
-{
-"name": "برلين",
-"country": "ألمانيا",
-"cc": "DE",
-"lat": 52.5244,
-"lon": 13.4105,
-"tz": "Europe/Berlin"
-},
-{
-"name": "بغداد",
-"country": "العراق",
-"cc": "IQ",
-"lat": 33.3406,
-"lon": 44.4009,
-"tz": "Asia/Baghdad"
-},
-{
-"name": "بيروت",
-"country": "لبنان",
-"cc": "LB",
-"lat": 33.8933,
-"lon": 35.5016,
-"tz": "Asia/Beirut"
-},
-{
-"name": "تورونتو",
-"country": "كندا",
-"cc": "CA",
-"lat": 43.7064,
-"lon": -79.3986,
-"tz": "America/Toronto"
-},
-{
-"name": "تونس",
-"country": "تونس",
-"cc": "TN",
-"lat": 34.0,
-"lon": 9.0,
-"tz": "Africa/Tunis"
-},
-{
-"name": "جدة",
-"country": "المملكة العربية السعودية",
-"cc": "SA",
-"lat": 21.4901,
-"lon": 39.1862,
-"tz": "Asia/Riyadh"
-},
-{
-"name": "دبي",
-"country": "الإمارات العربية المتحدة",
-"cc": "AE",
-"lat": 25.0772,
-"lon": 55.3093,
-"tz": "Asia/Dubai"
-},
-{
-"name": "دمشق",
-"country": "سوريا",
-"cc": "SY",
-"lat": 33.5102,
-"lon": 36.2913,
-"tz": "Asia/Damascus"
-},
-{
-"name": "صنعاء",
-"country": "اليمن",
-"cc": "YE",
-"lat": 15.3545,
-"lon": 44.2065,
-"tz": "Asia/Aden"
-},
-{
-"name": "طرابلس",
-"country": "ليبيا",
-"cc": "LY",
-"lat": 32.8874,
-"lon": 13.1873,
-"tz": "Africa/Tripoli"
-},
-{
-"name": "عمّان",
-"country": "الأردن",
-"cc": "JO",
-"lat": 31.9552,
-"lon": 35.945,
-"tz": "Asia/Amman"
-},
-{
-"name": "غزة",
-"country": "",
-"cc": "PS",
-"lat": 31.5016,
-"lon": 34.4667,
-"tz": "Asia/Gaza"
-},
-{
-"name": "كوالالمبور",
-"country": "ماليزيا",
-"cc": "MY",
-"lat": 3.1412,
-"lon": 101.6865,
-"tz": "Asia/Kuala_Lumpur"
-},
-{
-"name": "لندن",
-"country": "المملكة المتحدة",
-"cc": "GB",
-"lat": 51.5085,
-"lon": -0.1257,
-"tz": "Europe/London"
-},
-{
-"name": "مدينة الكويت",
-"country": "الكويت",
-"cc": "KW",
-"lat": 29.367,
-"lon": 47.9743,
-"tz": "Asia/Kuwait"
-},
-{
-"name": "مسقط",
-"country": "عُمان",
-"cc": "OM",
-"lat": 23.5841,
-"lon": 58.4078,
-"tz": "Asia/Muscat"
-},
-{
-"name": "مكة المكرمة",
-"country": "المملكة العربية السعودية",
-"cc": "SA",
-"lat": 21.4266,
-"lon": 39.8256,
-"tz": "Asia/Riyadh"
-},
-{
-"name": "نيويورك",
-"country": "الولايات المتحدة الأمريكية",
-"cc": "US",
-"lat": 40.7143,
-"lon": -74.006,
-"tz": "America/New_York"
-}
-]
+ "cities": [
+  {
+   "name": "القاهرة",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 30.0626,
+   "lon": 31.2497,
+   "tz": "Africa/Cairo",
+   "gov": "القاهرة"
+  },
+  {
+   "name": "الجيزة",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 30.0094,
+   "lon": 31.2086,
+   "tz": "Africa/Cairo",
+   "gov": "الجيزة"
+  },
+  {
+   "name": "مدينة ٦ أكتوبر",
+   "country": "مصر",
+   "cc": "EG",
+   "gov": "الجيزة",
+   "lat": 29.9631,
+   "lon": 30.9549,
+   "tz": "Africa/Cairo"
+  },
+  {
+   "name": "الإسكندرية",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 31.2018,
+   "lon": 29.9158,
+   "tz": "Africa/Cairo",
+   "gov": "الإسكندرية"
+  },
+  {
+   "name": "بنها",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 30.4598,
+   "lon": 31.1842,
+   "tz": "Africa/Cairo",
+   "gov": "القليوبية"
+  },
+  {
+   "name": "شبرا الخيمة",
+   "country": "مصر",
+   "cc": "EG",
+   "gov": "القليوبية",
+   "lat": 30.1286,
+   "lon": 31.2422,
+   "tz": "Africa/Cairo"
+  },
+  {
+   "name": "الزقازيق",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 30.5877,
+   "lon": 31.502,
+   "tz": "Africa/Cairo",
+   "gov": "الشرقية"
+  },
+  {
+   "name": "العاشر من رمضان",
+   "country": "مصر",
+   "cc": "EG",
+   "gov": "الشرقية",
+   "lat": 30.29,
+   "lon": 31.7493,
+   "tz": "Africa/Cairo"
+  },
+  {
+   "name": "المنصورة",
+   "country": "مصر",
+   "cc": "EG",
+   "gov": "الدقهلية",
+   "lat": 31.0376,
+   "lon": 31.3865,
+   "tz": "Africa/Cairo"
+  },
+  {
+   "name": "دمنهور",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 31.0341,
+   "lon": 30.4682,
+   "tz": "Africa/Cairo",
+   "gov": "البحيرة"
+  },
+  {
+   "name": "شبين الكوم",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 30.5526,
+   "lon": 31.009,
+   "tz": "Africa/Cairo",
+   "gov": "المنوفية"
+  },
+  {
+   "name": "طنطا",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 30.7885,
+   "lon": 31.0019,
+   "tz": "Africa/Cairo",
+   "gov": "الغربية"
+  },
+  {
+   "name": "المحلة الكبرى",
+   "country": "مصر",
+   "cc": "EG",
+   "gov": "الغربية",
+   "lat": 30.9724,
+   "lon": 31.1683,
+   "tz": "Africa/Cairo"
+  },
+  {
+   "name": "كفر الشيخ",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 31.1117,
+   "lon": 30.9399,
+   "tz": "Africa/Cairo",
+   "gov": "كفر الشيخ"
+  },
+  {
+   "name": "دمياط",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 31.4165,
+   "lon": 31.8133,
+   "tz": "Africa/Cairo",
+   "gov": "دمياط"
+  },
+  {
+   "name": "بورسعيد",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 31.2653,
+   "lon": 32.3019,
+   "tz": "Africa/Cairo",
+   "gov": "بورسعيد"
+  },
+  {
+   "name": "الإسماعيلية",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 30.6043,
+   "lon": 32.2722,
+   "tz": "Africa/Cairo",
+   "gov": "الإسماعيلية"
+  },
+  {
+   "name": "السويس",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 29.9737,
+   "lon": 32.5263,
+   "tz": "Africa/Cairo",
+   "gov": "السويس"
+  },
+  {
+   "name": "العريش",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 31.1316,
+   "lon": 33.7984,
+   "tz": "Africa/Cairo",
+   "gov": "شمال سيناء"
+  },
+  {
+   "name": "الطور",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 28.2417,
+   "lon": 33.6222,
+   "tz": "Africa/Cairo",
+   "gov": "جنوب سيناء"
+  },
+  {
+   "name": "شرم الشيخ",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 27.9158,
+   "lon": 34.3299,
+   "tz": "Africa/Cairo",
+   "gov": "جنوب سيناء"
+  },
+  {
+   "name": "بني سويف",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 29.0744,
+   "lon": 31.0979,
+   "tz": "Africa/Cairo",
+   "gov": "بني سويف"
+  },
+  {
+   "name": "الفيوم",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 29.31,
+   "lon": 30.8418,
+   "tz": "Africa/Cairo",
+   "gov": "الفيوم"
+  },
+  {
+   "name": "المنيا",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 28.0919,
+   "lon": 30.7581,
+   "tz": "Africa/Cairo",
+   "gov": "المنيا"
+  },
+  {
+   "name": "أسيوط",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 27.181,
+   "lon": 31.1837,
+   "tz": "Africa/Cairo",
+   "gov": "أسيوط"
+  },
+  {
+   "name": "سوهاج",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 26.557,
+   "lon": 31.6948,
+   "tz": "Africa/Cairo",
+   "gov": "سوهاج"
+  },
+  {
+   "name": "قنا",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 26.1642,
+   "lon": 32.7267,
+   "tz": "Africa/Cairo",
+   "gov": "قنا"
+  },
+  {
+   "name": "الأقصر",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 25.6989,
+   "lon": 32.6421,
+   "tz": "Africa/Cairo",
+   "gov": "الأقصر"
+  },
+  {
+   "name": "أسوان",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 24.0908,
+   "lon": 32.8994,
+   "tz": "Africa/Cairo",
+   "gov": "أسوان"
+  },
+  {
+   "name": "الغردقة",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 27.2574,
+   "lon": 33.8129,
+   "tz": "Africa/Cairo",
+   "gov": "البحر الأحمر"
+  },
+  {
+   "name": "الخارجة",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 25.451,
+   "lon": 30.5465,
+   "tz": "Africa/Cairo",
+   "gov": "الوادي الجديد"
+  },
+  {
+   "name": "مرسى مطروح",
+   "country": "مصر",
+   "cc": "EG",
+   "lat": 31.3529,
+   "lon": 27.2372,
+   "tz": "Africa/Cairo",
+   "gov": "مطروح"
+  },
+  {
+   "name": "أبو ظبي",
+   "country": "الإمارات العربية المتحدة",
+   "cc": "AE",
+   "lat": 24.4512,
+   "lon": 54.397,
+   "tz": "Asia/Dubai"
+  },
+  {
+   "name": "إستانبول",
+   "country": "تركيا",
+   "cc": "TR",
+   "lat": 41.0138,
+   "lon": 28.9497,
+   "tz": "Europe/Istanbul"
+  },
+  {
+   "name": "الجزائر",
+   "country": "الجزائر",
+   "cc": "DZ",
+   "lat": 36.7323,
+   "lon": 3.0875,
+   "tz": "Africa/Algiers"
+  },
+  {
+   "name": "الخرطوم",
+   "country": "السودان",
+   "cc": "SD",
+   "lat": 15.5518,
+   "lon": 32.5324,
+   "tz": "Africa/Khartoum"
+  },
+  {
+   "name": "الدمام",
+   "country": "المملكة العربية السعودية",
+   "cc": "SA",
+   "lat": 26.4344,
+   "lon": 50.1033,
+   "tz": "Asia/Riyadh"
+  },
+  {
+   "name": "الدوحة",
+   "country": "قطر",
+   "cc": "QA",
+   "lat": 25.2855,
+   "lon": 51.531,
+   "tz": "Asia/Qatar"
+  },
+  {
+   "name": "الرباط",
+   "country": "المغرب",
+   "cc": "MA",
+   "lat": 34.0132,
+   "lon": -6.8326,
+   "tz": "Africa/Casablanca"
+  },
+  {
+   "name": "الرياض",
+   "country": "المملكة العربية السعودية",
+   "cc": "SA",
+   "lat": 24.6877,
+   "lon": 46.7219,
+   "tz": "Asia/Riyadh"
+  },
+  {
+   "name": "القدس",
+   "country": "إسرائيل",
+   "cc": "IL",
+   "lat": 31.769,
+   "lon": 35.2163,
+   "tz": "Asia/Jerusalem"
+  },
+  {
+   "name": "المنامة",
+   "country": "البحرين",
+   "cc": "BH",
+   "lat": 26.2279,
+   "lon": 50.5857,
+   "tz": "Asia/Bahrain"
+  },
+  {
+   "name": "باريس",
+   "country": "فرنسا",
+   "cc": "FR",
+   "lat": 48.8534,
+   "lon": 2.3488,
+   "tz": "Europe/Paris"
+  },
+  {
+   "name": "برلين",
+   "country": "ألمانيا",
+   "cc": "DE",
+   "lat": 52.5244,
+   "lon": 13.4105,
+   "tz": "Europe/Berlin"
+  },
+  {
+   "name": "بغداد",
+   "country": "العراق",
+   "cc": "IQ",
+   "lat": 33.3406,
+   "lon": 44.4009,
+   "tz": "Asia/Baghdad"
+  },
+  {
+   "name": "بيروت",
+   "country": "لبنان",
+   "cc": "LB",
+   "lat": 33.8933,
+   "lon": 35.5016,
+   "tz": "Asia/Beirut"
+  },
+  {
+   "name": "تورونتو",
+   "country": "كندا",
+   "cc": "CA",
+   "lat": 43.7064,
+   "lon": -79.3986,
+   "tz": "America/Toronto"
+  },
+  {
+   "name": "تونس",
+   "country": "تونس",
+   "cc": "TN",
+   "lat": 34.0,
+   "lon": 9.0,
+   "tz": "Africa/Tunis"
+  },
+  {
+   "name": "جدة",
+   "country": "المملكة العربية السعودية",
+   "cc": "SA",
+   "lat": 21.4901,
+   "lon": 39.1862,
+   "tz": "Asia/Riyadh"
+  },
+  {
+   "name": "دبي",
+   "country": "الإمارات العربية المتحدة",
+   "cc": "AE",
+   "lat": 25.0772,
+   "lon": 55.3093,
+   "tz": "Asia/Dubai"
+  },
+  {
+   "name": "دمشق",
+   "country": "سوريا",
+   "cc": "SY",
+   "lat": 33.5102,
+   "lon": 36.2913,
+   "tz": "Asia/Damascus"
+  },
+  {
+   "name": "صنعاء",
+   "country": "اليمن",
+   "cc": "YE",
+   "lat": 15.3545,
+   "lon": 44.2065,
+   "tz": "Asia/Aden"
+  },
+  {
+   "name": "طرابلس",
+   "country": "ليبيا",
+   "cc": "LY",
+   "lat": 32.8874,
+   "lon": 13.1873,
+   "tz": "Africa/Tripoli"
+  },
+  {
+   "name": "عمّان",
+   "country": "الأردن",
+   "cc": "JO",
+   "lat": 31.9552,
+   "lon": 35.945,
+   "tz": "Asia/Amman"
+  },
+  {
+   "name": "غزة",
+   "country": "",
+   "cc": "PS",
+   "lat": 31.5016,
+   "lon": 34.4667,
+   "tz": "Asia/Gaza"
+  },
+  {
+   "name": "كوالالمبور",
+   "country": "ماليزيا",
+   "cc": "MY",
+   "lat": 3.1412,
+   "lon": 101.6865,
+   "tz": "Asia/Kuala_Lumpur"
+  },
+  {
+   "name": "لندن",
+   "country": "المملكة المتحدة",
+   "cc": "GB",
+   "lat": 51.5085,
+   "lon": -0.1257,
+   "tz": "Europe/London"
+  },
+  {
+   "name": "مدينة الكويت",
+   "country": "الكويت",
+   "cc": "KW",
+   "lat": 29.367,
+   "lon": 47.9743,
+   "tz": "Asia/Kuwait"
+  },
+  {
+   "name": "مسقط",
+   "country": "عُمان",
+   "cc": "OM",
+   "lat": 23.5841,
+   "lon": 58.4078,
+   "tz": "Asia/Muscat"
+  },
+  {
+   "name": "مكة المكرمة",
+   "country": "المملكة العربية السعودية",
+   "cc": "SA",
+   "lat": 21.4266,
+   "lon": 39.8256,
+   "tz": "Asia/Riyadh"
+  },
+  {
+   "name": "نيويورك",
+   "country": "الولايات المتحدة الأمريكية",
+   "cc": "US",
+   "lat": 40.7143,
+   "lon": -74.006,
+   "tz": "America/New_York"
+  }
+ ]
 }
