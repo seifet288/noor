@@ -109,6 +109,33 @@ public class Prefs {
     public int salawatPerDay() { return gi("salawatPerDay", 3); }
     public void setSalawatPerDay(int v) { si("salawatPerDay", v); }
 
+    private String dayKey() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        return c.get(java.util.Calendar.YEAR) + "-" + (c.get(java.util.Calendar.MONTH) + 1) + "-" + c.get(java.util.Calendar.DAY_OF_MONTH);
+    }
+
+    /** How many times each dhikr of a category was said today; zeroes once the day changes. */
+    public int[] adhkarCounts(String cat, int n) {
+        int[] out = new int[Math.max(0, n)];
+        String raw = gs("adhkarCounts_" + cat, "");
+        int bar = raw.indexOf('|');
+        if (bar < 0 || !raw.substring(0, bar).equals(dayKey())) return out;
+        String[] parts = raw.substring(bar + 1).split(",");
+        for (int i = 0; i < out.length && i < parts.length; i++) {
+            try { out[i] = Integer.parseInt(parts[i].trim()); } catch (Exception ignored) { }
+        }
+        return out;
+    }
+
+    public void setAdhkarCounts(String cat, int[] counts) {
+        StringBuilder sb = new StringBuilder(dayKey()).append('|');
+        for (int i = 0; i < counts.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append(counts[i]);
+        }
+        ss("adhkarCounts_" + cat, sb.toString());
+    }
+
     public String adhkarProgress(String cat) { return gs("adh_" + cat, ""); }
     public void setAdhkarProgress(String cat, String v) { ss("adh_" + cat, v); }
 

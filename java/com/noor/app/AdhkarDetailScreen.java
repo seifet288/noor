@@ -25,7 +25,7 @@ public class AdhkarDetailScreen extends Screen {
     protected View onCreate() {
         cat = App.I.adhkar.category(catId);
         if (cat == null) cat = new AdhkarRepo.Category();
-        counts = new int[cat.items.size()];
+        counts = prefs.adhkarCounts(catId, cat.items.size());
 
         LinearLayout root = Ui.col(c);
         root.setBackgroundColor(Palette.bg);
@@ -111,13 +111,16 @@ public class AdhkarDetailScreen extends Screen {
         action.setPadding(dp(10), dp(4), dp(10), dp(4));
         row.addView(action);
 
-        TextView tap = Ui.title(c, done ? "تم" : "عدّ", 12, 0xFFFFFFFF);
-        tap.setBackground(Ui.ripple(c, done ? Palette.goldDeep : Palette.primary, 12, Ui.alpha(0xFFFFFFFF, 0.2f)));
+        TextView tap = Ui.title(c, done ? "✓ تم" : "عدّ", 12, done ? Palette.goldDeep : 0xFFFFFFFF);
+        tap.setBackground(Ui.rippleDrawable(c,
+                done ? Ui.bgStroke(Palette.goldSoft, 12, Palette.gold, 1, c) : Ui.bg(Palette.primary, 12, c),
+                Ui.alpha(Palette.gold, 0.2f)));
         tap.setPadding(dp(18), dp(7), dp(18), dp(7));
         tap.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 if (counts[position] < item.repeat) counts[position]++;
                 if (counts[position] >= item.repeat) counts[position] = item.repeat;
+                prefs.setAdhkarCounts(catId, counts);
                 if (prefs.vibration()) v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                 Ui.bounce(v);
                 adapter.notifyDataSetChanged();
@@ -135,7 +138,9 @@ public class AdhkarDetailScreen extends Screen {
     private void updateProgress() {
         int done = 0;
         for (int i = 0; i < counts.length; i++) if (counts[i] >= cat.items.get(i).repeat) done++;
-        if (progressLabel != null) progressLabel.setText("أكملت " + done + " من " + cat.items.size());
+        if (progressLabel != null) {
+            progressLabel.setText("أكملت " + done + " من " + cat.items.size() + " — بيتصفّر بعد منتصف الليل");
+        }
         prefs.setAdhkarProgress(catId, done + "/" + cat.items.size());
     }
 }

@@ -414,7 +414,7 @@ public class HomeScreen extends Screen {
         grid.addView(r1);
 
         LinearLayout r2 = Ui.row(c);
-        LinearLayout c3 = (LinearLayout) shortcut(R.drawable.ic_beads, "المسبحة", "سبّح وعُدّ", new Runnable() {
+        LinearLayout c3 = (LinearLayout) shortcut(R.drawable.ic_beads, "السبحة", "سبّح وعُدّ", new Runnable() {
             @Override public void run() { act.push(new TasbihScreen(act)); }
         });
         LinearLayout c4 = (LinearLayout) shortcut(R.drawable.ic_adhkar, "الأذكار", "أذكار اليوم", new Runnable() {

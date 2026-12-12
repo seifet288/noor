@@ -69,12 +69,11 @@ public class AdhkarScreen extends Screen {
         LinearLayout texts = Ui.col(c);
         texts.setPadding(dp(12), 0, 0, 0);
         texts.addView(Ui.title(c, cat.title, 14.5f, Palette.text));
-        String progress = prefs.adhkarProgress(cat.id);
-        String sub = cat.items.size() + " ذكرًا";
-        if (progress != null && progress.length() > 0) {
-            String[] p = progress.split("/");
-            if (p.length == 2) sub = "أكملت " + p[0] + " من " + p[1];
-        }
+        int[] done = prefs.adhkarCounts(cat.id, cat.items.size());
+        int n = 0;
+        for (int i = 0; i < done.length; i++) if (done[i] >= cat.items.get(i).repeat) n++;
+        String sub = n > 0 ? ("أكملت " + n + " من " + cat.items.size() + " — النهارده")
+                : (cat.items.size() + " ذكرًا");
         texts.addView(Ui.t(c, sub, 11, Palette.textMuted, Fonts.ui(c)));
         card.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         card.addView(Ui.icon(c, R.drawable.ic_chevron_left, Palette.textFaint, 16));

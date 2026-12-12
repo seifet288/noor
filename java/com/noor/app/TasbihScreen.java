@@ -59,7 +59,7 @@ public class TasbihScreen extends Screen {
 
         LinearLayout header = Ui.col(c);
         header.setPadding(dp(18), dp(14), dp(18), dp(4));
-        header.addView(Ui.title(c, "المسبحة", 22, Palette.text));
+        header.addView(Ui.title(c, "السبحة", 22, Palette.text));
         header.addView(Ui.t(c, "سبّح وعُدّ — يُحفظ العدد تلقائيًا", 11.5f, Palette.textMuted, Fonts.ui(c)));
         root.addView(header);
 
@@ -191,13 +191,11 @@ public class TasbihScreen extends Screen {
                         .setMessage("هيبدأ العدد من صفر، لكن إحصائيات اليوم والإجمالي تفضل زي ما هي.")
                         .setPositiveButton("صفّر", new android.content.DialogInterface.OnClickListener() {
                             @Override public void onClick(android.content.DialogInterface d, int w) {
-                                count = 0;
                                 prefs.setTasbihCount(0);
-                                countView.animate().cancel();
-                                countView.setAlpha(1f);
-                                countView.setTranslationY(0);
-                                countView.setText("0");
-                                if (ring != null) ring.setProgress(0f);
+                                // read back what was actually stored, so the screen can never show
+                                // a number the app did not save
+                                count = prefs.tasbihCount();
+                                refreshAll();
                             }
                         }).setNegativeButton("إلغاء", null).show();
             }
@@ -296,6 +294,22 @@ public class TasbihScreen extends Screen {
             boolean on = i == prefs.tasbihDhikr();
             Ui.chipStyle(chip, on);
         }
+    }
+
+    /** Re-draws every counter on this screen from what is stored. */
+    private void refreshAll() {
+        if (countView != null) {
+            countView.animate().cancel();
+            countView.setAlpha(1f);
+            countView.setTranslationY(0f);
+            countView.setText(String.valueOf(count));
+        }
+        if (ring != null) {
+            if (arcAnim != null) arcAnim.cancel();
+            ring.setProgress(progressOf(count));
+        }
+        if (todayView != null) todayView.setText(String.valueOf(prefs.tasbihToday()));
+        if (totalView != null) totalView.setText(String.valueOf(prefs.tasbihTotal()));
     }
 
     private void updateStats() {

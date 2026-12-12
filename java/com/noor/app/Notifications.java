@@ -49,7 +49,7 @@ public class Notifications {
     }
 
     public static String salawatChannelId(Prefs p) {
-        return "salawat_v2_" + (p.salawatVoice() ? "voice" : "tone");
+        return "salawat_v3_" + (p.salawatVoice() ? "voice" : "tone");
     }
 
     private static Uri rawUri(Context c, int res) {
