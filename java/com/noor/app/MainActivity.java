@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
         int startTab = intent != null ? intent.getIntExtra("tab", 0) : 0;
         setTab(startTab, false);
         openFromIntent(intent);
+        maybeShowSetup();
         TouchSound.init(this);
         Notifications.ensureChannels(this);
         Notifications.scheduleAll(this);
@@ -103,6 +104,15 @@ public class MainActivity extends Activity {
             setTab(t, false);
             openFromIntent(intent);
         }
+    }
+
+    /** First launch (or a permission still missing): show what needs enabling, in one place. */
+    private void maybeShowSetup() {
+        boolean notifMissing = Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED;
+        if (App.I.prefs.setupDone() && !notifMissing) return;
+        push(new SetupScreen(this));
     }
 
     /** The adhan notification opens the prayer times screen. */

@@ -1,0 +1,213 @@
+package com.noor.app;
+
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**
+ * First-run permission pass: shows exactly which permission is missing and a button that opens
+ * the right system screen. Everything it asks for is needed for the prayer notifications to work.
+ */
+public class SetupScreen extends Screen {
+
+    private LinearLayout rows;
+
+    public SetupScreen(MainActivity a) {
+        super(a);
+    }
+
+    @Override
+    protected View onCreate() {
+        LinearLayout root = Ui.col(c);
+        root.setBackgroundColor(Palette.bg);
+        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+
+        ScrollView sv = new ScrollView(c);
+        sv.setBackgroundColor(Palette.bg);
+        sv.setClipToPadding(false);
+        sv.addView(root);
+
+        LinearLayout header = Ui.col(c);
+        header.setPadding(dp(18), dp(18), dp(18), dp(8));
+        header.addView(Ui.title(c, "خلّي التنبيهات تشتغل", 22, Palette.text));
+        header.addView(Ui.t(c, "نور محتاج الإذنات دي عشان الأذان وإشعارات الصلاة يوصلوك في وقتهم.",
+                11.5f, Palette.textMuted, Fonts.ui(c)));
+        root.addView(header);
+
+        rows = Ui.col(c);
+        rows.setPadding(dp(18), 0, dp(18), dp(18));
+        root.addView(rows);
+        fill();
+        return sv;
+    }
+
+    private void fill() {
+        rows.removeAllViews();
+
+        boolean notif = notificationsGranted();
+        boolean exact = exactAlarmsOk();
+        boolean battery = batteryExempt();
+        boolean dnd = dndGranted();
+
+        rows.addView(permCard("إشعارات التطبيق", notif,
+                "من غيرها مش هيوصلك أي إشعار (أندرويد ١٣ وأحدث).",
+                new Runnable() {
+                    @Override public void run() {
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            act.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4301);
+                        } else {
+                            openAppDetails();
+                        }
+                    }
+                }));
+
+        rows.addView(permCard("منبهات دقيقة", exact,
+                "عشان الأذان ييجي في وقته بالظبط مش متأخر.",
+                new Runnable() {
+                    @Override public void run() {
+                        try {
+                            if (Build.VERSION.SDK_INT >= 31) {
+                                act.startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                        Uri.parse("package:" + c.getPackageName())));
+                            } else {
+                                openAppDetails();
+                            }
+                        } catch (Exception e) { openAppDetails(); }
+                    }
+                }));
+
+        rows.addView(permCard("تشغيل في الخلفية بدون قيود", battery,
+                "عشان النظام مايقفلش التطبيق ويوقف الأذان.",
+                new Runnable() {
+                    @Override public void run() {
+                        try {
+                            act.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                    Uri.parse("package:" + c.getPackageName())));
+                        } catch (Exception e) { openAppDetails(); }
+                    }
+                }));
+
+        rows.addView(permCard("الأذان في وضع عدم الإزعاج", dnd,
+                "بدون الإذن ده الأذان بيتكتم لو الفون في DND.",
+                new Runnable() {
+                    @Override public void run() {
+                        try {
+                            act.startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+                        } catch (Exception ignored) { }
+                    }
+                }));
+
+        TextView more = Ui.t(c, "فيه خطوات زيادة لشاومي وأوبو وفيفو (Autostart وقفل التطبيق) — موجودة في الإعدادات ← تشغيل الإشعارات على شاومي/أوبو/فيفو.",
+                10.5f, Palette.textFaint, Fonts.ui(c));
+        more.setPadding(dp(2), dp(10), dp(2), 0);
+        rows.addView(more);
+
+        boolean all = notif && exact && battery;
+        TextView done = Ui.title(c, all ? "تمام، التنبيهات جاهزة ✓" : "تمام، كمّل الباقي لما تقدر", 14,
+                all ? 0xFFFFFFFF : Palette.text);
+        done.setGravity(Gravity.CENTER);
+        done.setBackground(Ui.ripple(c, all ? Palette.primary : Palette.surfaceAlt, 16, Ui.alpha(0xFFFFFFFF, 0.2f)));
+        done.setPadding(0, dp(15), 0, dp(15));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(18);
+        done.setLayoutParams(lp);
+        done.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                App.I.prefs.setSetupDone(true);
+                act.pop();
+            }
+        });
+        rows.addView(done);
+    }
+
+    private View permCard(String title, boolean ok, String why, final Runnable action) {
+        LinearLayout card = Ui.col(c);
+        card.setBackground(Ui.bgStroke(Palette.surface, 18, Palette.stroke, 1, c));
+        card.setPadding(dp(14), dp(13), dp(14), dp(12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(10);
+        card.setLayoutParams(lp);
+
+        LinearLayout top = Ui.row(c);
+        top.addView(Ui.title(c, title, 13.5f, Palette.text), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView state = Ui.t(c, ok ? "مفعّل" : "مش مفعّل", 11.5f, ok ? Palette.goldDeep : 0xFFD9756B, Fonts.uiBold(c));
+        state.setBackground(Ui.bg(Palette.goldSoft, 10, c));
+        state.setPadding(dp(10), dp(4), dp(10), dp(4));
+        top.addView(state);
+        card.addView(top);
+
+        TextView s = Ui.t(c, why, 10.5f, Palette.textMuted, Fonts.ui(c));
+        s.setPadding(0, dp(8), 0, 0);
+        card.addView(s);
+
+        if (!ok) {
+            TextView btn = Ui.title(c, "افتح الإعداد", 12, 0xFFFFFFFF);
+            btn.setGravity(Gravity.CENTER);
+            btn.setBackground(Ui.ripple(c, Palette.primary, 12, Ui.alpha(0xFFFFFFFF, 0.2f)));
+            btn.setPadding(0, dp(11), 0, dp(11));
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bp.topMargin = dp(10);
+            btn.setLayoutParams(bp);
+            btn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { action.run(); }
+            });
+            card.addView(btn);
+        }
+        return card;
+    }
+
+    private void openAppDetails() {
+        try {
+            act.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + c.getPackageName())));
+        } catch (Exception ignored) { }
+    }
+
+    private boolean notificationsGranted() {
+        if (Build.VERSION.SDK_INT < 33) return true;
+        return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean exactAlarmsOk() {
+        try {
+            if (Build.VERSION.SDK_INT < 31) return true;
+            android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            return am != null && am.canScheduleExactAlarms();
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private boolean batteryExempt() {
+        try {
+            PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private boolean dndGranted() {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            return nm != null && nm.isNotificationPolicyAccessGranted();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    @Override public void onShow() {
+        if (rows != null) fill();
+    }
+}

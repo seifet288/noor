@@ -59,7 +59,7 @@ public class AboutScreen extends Screen {
         content.addView(Ui.space(c, 12));
         content.addView(block("مواقيت الصلاة", "تُحسب على الجهاز حسب إحداثيات مدينتك وطريقة الحساب المختارة. الافتراضي في مصر: الهيئة المصرية العامة للمساحة."));
         content.addView(Ui.space(c, 12));
-        TextView by = Ui.t(c, "تطوير سيف", 12.5f, Palette.goldDeep, Fonts.uiBold(c));
+        TextView by = Ui.t(c, "تطوير سيف سيد", 12.5f, Palette.goldDeep, Fonts.uiBold(c));
         by.setGravity(android.view.Gravity.CENTER);
         by.setPadding(0, dp(6), 0, dp(10));
         content.addView(by);

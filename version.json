@@ -1,7 +1,7 @@
 {
- "versionCode": 14,
- "versionName": "1.13",
+ "versionCode": 15,
+ "versionName": "1.14",
  "apk": "https://raw.githubusercontent.com/seifet288/noor/main/noor-final.apk",
  "size": 77803166,
- "notes": "الآيات من غير علامات وقف، والنص القرآني اتقارن آية بآية مع نسخة حفص ومطابق ١٠٠٪."
+ "notes": "كل التنبيهات مفعّلة من أول تشغيل، وشاشة إعدادات إذنات واضحة، والآيات من غير علامات وقف، والاسم «سيف سيد»."
 }

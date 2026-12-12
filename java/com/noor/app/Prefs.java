@@ -98,7 +98,7 @@ public class Prefs {
         sp.edit().putStringSet("favs", f).apply();
     }
 
-    public boolean prayerNotif() { return gb("prayerNotif", false); }
+    public boolean prayerNotif() { return gb("prayerNotif", true); }
     public void setPrayerNotif(boolean v) { sb("prayerNotif", v); }
 
     public boolean prayerOn(String name) { return gb("pOn_" + name, true); }
@@ -138,6 +138,9 @@ public class Prefs {
 
     public String adhkarProgress(String cat) { return gs("adh_" + cat, ""); }
     public void setAdhkarProgress(String cat, String v) { ss("adh_" + cat, v); }
+
+    public boolean setupDone() { return gb("setupDone", false); }
+    public void setSetupDone(boolean v) { sb("setupDone", v); }
 
     public int tasbihTarget() { return gi("tasbihTarget", 33); }
     public void setTasbihTarget(int v) { si("tasbihTarget", v); }
