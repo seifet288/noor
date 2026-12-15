@@ -10,5 +10,7 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         Notifications.ensureChannels(context);
         Notifications.scheduleAll(context);
+        // Alarms do not survive a restart: the six-hour update check has to be armed again.
+        UpdateScheduler.schedule(context);
     }
 }

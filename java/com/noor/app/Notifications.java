@@ -410,6 +410,9 @@ public class Notifications {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         cancelAll(c);
+        // Always re-armed, even with prayer alerts switched off: it is the day clock the other
+        // reminders (adhkar, fasting, salawat) hang off as well.
+        scheduleDayRollover(c);
         if (!prefs.prayerNotif()) return;
 
         String tzId = prefs.cityTz();
@@ -511,6 +514,19 @@ public class Notifications {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         return PendingIntent.getBroadcast(c, evening ? 6702 : 6701, i, flags);
+    }
+
+    /**
+     * One alarm a day at 00:10 local time. It rebuilds the whole schedule from the new day's
+     * times and re-arms itself, so the adhan keeps rolling on a phone the app was never opened on.
+     */
+    public static void scheduleDayRollover(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = alarmIntent(c, DayRolloverReceiver.class, 7800, "noor.ROLLOVER", null);
+        am.cancel(pi);
+        TimeZone tz = TimeZone.getTimeZone(prefsOf(c).cityTz());
+        setAlarm(c, Reminders.nextDaily(System.currentTimeMillis(), tz, 0, 10), pi);
     }
 
     /** One alarm a day at 20:00 that checks whether tomorrow is a fasting day. */

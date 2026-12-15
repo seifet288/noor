@@ -19,6 +19,8 @@ public class PrayerTimesScreen extends Screen {
 
     private double[] times;
     private Calendar cal;
+    /** The day these times were worked out for; when it stops matching, the screen is rebuilt. */
+    private String shownDay;
     /** Last highlighted prayer, kept across screen builds so the bar can slide instead of jump. */
     private static int lastNextIdx = -1;
     private int selectedIdx = -1;
@@ -37,6 +39,7 @@ public class PrayerTimesScreen extends Screen {
     protected View onCreate() {
         cal = Calendar.getInstance(TimeZone.getTimeZone(prefs.cityTz()));
         times = PrayerCalculator.computeFor(cal, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        shownDay = DayChange.now(prefs.cityTz());
 
         LinearLayout root = Ui.col(c);
         root.setBackgroundColor(Palette.bg);
@@ -334,13 +337,23 @@ public class PrayerTimesScreen extends Screen {
         ticker.post(new Runnable() {
             @Override public void run() {
                 if (!running) return;
+                if (DayChange.changed(shownDay, prefs.cityTz())) { rebuildForNewDay(); return; }
                 refreshSelection();
                 ticker.postDelayed(this, 1000);
             }
         });
     }
 
+    /** Past midnight the list is yesterday's: swap this screen for a fresh one on the new day. */
+    private void rebuildForNewDay() {
+        running = false;
+        ticker.removeCallbacksAndMessages(null);
+        Notifications.scheduleAll(c);
+        act.replace(new PrayerTimesScreen(act));
+    }
+
     @Override public void onShow() {
+        if (DayChange.changed(shownDay, prefs.cityTz())) { rebuildForNewDay(); return; }
         refreshSelection();
         if (!running) startTicker();
     }

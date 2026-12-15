@@ -21,7 +21,10 @@ zip -q -r out/unsigned.apk assets
 echo "[5/6] zipalign"
 $BT/zipalign -f 4 out/unsigned.apk out/aligned.apk
 echo "[6/6] sign"
-$BT/apksigner sign --ks /downloads/debug.keystore --ks-pass pass:android --key-pass pass:android \
+KS=${KS:-/downloads/noor-release.keystore}
+KSPASS=${KSPASS:-$(cat /downloads/noor-release.pass 2>/dev/null)}
+KEYPASS=${KEYPASS:-$KSPASS}
+$BT/apksigner sign --ks "$KS" --ks-pass "pass:$KSPASS" --key-pass "pass:$KEYPASS" \
    --out out/noor.apk out/aligned.apk
 $BT/apksigner verify out/noor.apk && echo "SIGNED OK"
 ls -la out/noor.apk

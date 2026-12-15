@@ -37,6 +37,8 @@ public class HomeScreen extends Screen {
     private String nextTimeStr = "";
     private boolean running;
     private String cityKey;
+    /** The day these times were worked out for; when it stops matching, the screen is rebuilt. */
+    private String shownDay;
     private long prevMillis;
     private TextView ayahBody, ayahSrc;
     private android.widget.ImageView ayahFav;
@@ -69,6 +71,7 @@ public class HomeScreen extends Screen {
     protected View onCreate() {
         Calendar cal = nowCal();
         times = PrayerCalculator.computeFor(cal, prefs.cityLat(), prefs.cityLon(), prefs.cityTz(), prefs.method());
+        shownDay = DayChange.now(prefs.cityTz());
         cityKey = citySignature();
 
         LinearLayout root = Ui.col(c);
@@ -761,10 +764,25 @@ public class HomeScreen extends Screen {
         handler.post(new Runnable() {
             @Override public void run() {
                 if (!running) return;
+                // The clock in the chosen governorate has crossed midnight: the times on this
+                // screen now belong to yesterday, so they are worked out again from scratch.
+                if (DayChange.changed(shownDay, prefs.cityTz())) { rebuildForNewDay(); return; }
                 updateCountdown();
                 handler.postDelayed(this, 1000);
             }
         });
+    }
+
+    /**
+     * A new day means new prayer times: rebuild the whole screen (date, times, strip, countdown)
+     * and re-arm the adhan for the new day. Rebuilding is deliberate - the hero date, the next
+     * prayer and the times all have to come from the same day or they contradict each other.
+     */
+    private void rebuildForNewDay() {
+        running = false;
+        handler.removeCallbacksAndMessages(null);
+        Notifications.scheduleAll(c);
+        act.setTab(0, false);
     }
 
     /**
@@ -820,6 +838,8 @@ public class HomeScreen extends Screen {
     }
 
     @Override public void onShow() {
+        // Coming back to the app on a later day must not show yesterday's times for even one frame.
+        if (DayChange.changed(shownDay, prefs.cityTz())) { rebuildForNewDay(); return; }
         if (!running) startTicker();
         if (App.I != null) App.I.addUpdateListener(updateListener);
         refreshUpdateSlot();

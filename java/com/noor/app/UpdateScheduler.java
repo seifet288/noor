@@ -6,10 +6,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-/** Wakes the app once a day to look for a new published version. */
+/**
+ * Wakes the app every six hours to look for a new published version, so a release reaches the
+ * phone as a notification even when the app has not been opened. Re-armed on every app start and
+ * on every boot, because the system drops alarms across a restart.
+ */
 public final class UpdateScheduler {
 
-    private static final long DAY = 24L * 3600L * 1000L;
+    private static final long SIX_HOURS = 6L * 3600L * 1000L;
 
     private UpdateScheduler() { }
 
@@ -18,7 +22,7 @@ public final class UpdateScheduler {
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             PendingIntent pi = pending(c);
-            am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + 6L * 3600L * 1000L, DAY, pi);
+            am.setInexactRepeating(AlarmManager.RTC, System.currentTimeMillis() + SIX_HOURS, SIX_HOURS, pi);
         } catch (Throwable ignored) { }
     }
 

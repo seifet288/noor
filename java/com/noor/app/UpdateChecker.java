@@ -34,6 +34,14 @@ public class UpdateChecker {
     }
 
     public static void check(final Context c, final Callback cb) {
+        check(c, cb, 10000);
+    }
+
+    /**
+     * @param timeoutMs connect and read budget. The background check runs inside a broadcast and
+     *                  has to answer well inside the receiver's time limit, so it asks for less.
+     */
+    public static void check(final Context c, final Callback cb, final int timeoutMs) {
         final Context app = c.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
@@ -45,8 +53,8 @@ public class UpdateChecker {
                     // copy for minutes after a release, which looks exactly like "no update".
                     String url = VERSION_URL + "?t=" + System.currentTimeMillis();
                     HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-                    conn.setConnectTimeout(10000);
-                    conn.setReadTimeout(10000);
+                    conn.setConnectTimeout(timeoutMs);
+                    conn.setReadTimeout(timeoutMs);
                     conn.setUseCaches(false);
                     conn.setRequestProperty("Cache-Control", "no-cache, no-store");
                     conn.setRequestProperty("Pragma", "no-cache");
